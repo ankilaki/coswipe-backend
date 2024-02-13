@@ -9,6 +9,17 @@ AuthRouter.post("/signup", async (req, res) => {
       firstName: req.body["firstName"],
       lastName: req.body["lastName"],
       email: req.body["email"],
+      phone: req.body["phone"], 
+      cardAccessToken: null, 
+      backAccessToken: null, 
+      balance: 0, 
+      friends: [], 
+      request: [],
+      invite: [], 
+      group: [], 
+      groupRequest: [], 
+      splits: [],
+      transfers: []
     };
 
     const userRecord = await admin.auth().createUser({
