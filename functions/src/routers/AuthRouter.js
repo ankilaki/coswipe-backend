@@ -9,17 +9,17 @@ AuthRouter.post("/signup", async (req, res) => {
       firstName: req.body["firstName"],
       lastName: req.body["lastName"],
       email: req.body["email"],
-      phone: req.body["phone"], 
-      cardAccessToken: null, 
-      backAccessToken: null, 
-      balance: 0, 
-      friends: [], 
+      phone: req.body["phone"],
+      cardAccessToken: null,
+      backAccessToken: null,
+      balance: 0,
+      friends: [],
       request: [],
-      invite: [], 
-      group: [], 
-      groupRequest: [], 
+      invite: [],
+      group: [],
+      groupRequest: [],
       splits: [],
-      transfers: []
+      transfers: [],
     };
 
     const userRecord = await admin.auth().createUser({
@@ -30,7 +30,7 @@ AuthRouter.post("/signup", async (req, res) => {
     await db.collection("Users").doc(userRecord.uid).set(user);
     res.status(201).send({userId: userRecord.uid});
   } catch (error) {
-    res.status(400).send(error);
+    res.status(400).send(error.message);
   }
 });
 

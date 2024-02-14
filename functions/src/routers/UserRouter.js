@@ -3,23 +3,6 @@ const admin = require("firebase-admin");
 const db = admin.firestore();
 const UserRouter = express.Router();
 
-
-UserRouter.post("", async (req, res) => {
-  try {
-    const user = {
-      firstName: req.body["firstName"],
-      lastName: req.body["lastName"],
-      email: req.body["email"],
-
-    };
-
-    const newDoc = await db.collection("Users").add(user);
-    res.status(201).send("Created a new User: " + newDoc.id);
-  } catch (error) {
-    res.status(400).send("Malformed User Creation");
-  }
-});
-
 UserRouter.get("/:userId", async (req, res) => {
   const userId = req.params.userId;
   db.collection("Users").doc(userId).get().then((user) => {
