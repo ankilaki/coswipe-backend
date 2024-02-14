@@ -11,7 +11,7 @@ AuthRouter.post("/signup", async (req, res) => {
       email: req.body["email"],
       phone: req.body["phone"],
       cardAccessToken: null,
-      backAccessToken: null,
+      bankAccessToken: null,
       balance: 0,
       friends: [],
       request: [],
