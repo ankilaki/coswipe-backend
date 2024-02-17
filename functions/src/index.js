@@ -7,14 +7,17 @@ const authenticate = require("./util/authenticate");
 
 admin.initializeApp(functions.config().firebase);
 
-
 const app = express();
 const main = express();
 
-const {UserRouter} = require("./routers/UserRouter");
-app.use("/users", authenticate, UserRouter);
 const {AuthRouter} = require("./routers/AuthRouter");
 app.use("/auth", AuthRouter);
+
+const {PlaidRouter} = require("./routers/PlaidRouter");
+app.use("/plaid", PlaidRouter);
+
+const {UserRouter} = require("./routers/UserRouter");
+app.use("/users", authenticate, UserRouter);
 
 main.use("/v1", app);
 main.use(bodyparser.json());
