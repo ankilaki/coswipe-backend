@@ -83,7 +83,7 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
 });
 
 
-PlaidRouter.post("exchange-token", authenticate, async (req, res) => {
+PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
     const userId = req.headers.userId
     const type = req.params["type"]
 
