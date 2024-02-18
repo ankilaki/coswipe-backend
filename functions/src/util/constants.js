@@ -1,1 +1,0 @@
-export const API_URL = "https://us-central1-coswipe-af54f.cloudfunctions.net/api/v1"
