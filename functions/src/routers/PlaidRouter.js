@@ -20,7 +20,8 @@ const PlaidClient = new PlaidApi(configuration);
 
 PlaidRouter.get("/link-token", authenticate, async (req, res) => {
   const userId = req.headers.uid;
-  const type = req.params["type"];
+  const type = req.query.type;
+
   try {
     let request = {};
     switch (type) {
@@ -81,7 +82,7 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
 
 PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
   const userId = req.headers.userId;
-  const type = req.params["type"];
+  const type = req.body.type;
 
   try {
     if (!(type == "bank" || type == "card")) {
@@ -125,6 +126,8 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
         card: itemId,
       }, {merge: true});
     }
+
+    res.status(200).send({message: 'Successfully Updated'})
   } catch (error) {
     res.status(500).send("Error exchanging token: " + error.message);
   }
