@@ -81,7 +81,7 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
 
 
 PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
-  const userId = req.headers.userId;
+  const userId = req.headers.uid;
   const type = req.body.type;
 
   try {
@@ -94,13 +94,6 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
     });
     const accessToken = response.data.access_token;
     const itemId = response.data.item_id;
-
-    await db.collection("Items").doc(itemId).set({
-      userId: userId,
-      type: type,
-      accessToken: accessToken,
-      transactions: [],
-    });
 
     if (type == "bank") {
       await db.collection("Items").doc(itemId).set({
@@ -127,7 +120,7 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
       }, {merge: true});
     }
 
-    res.status(200).send({message: 'Successfully Updated'})
+    res.status(200).send({message: "Successfully Updated"});
   } catch (error) {
     res.status(500).send("Error exchanging token: " + error.message);
   }
@@ -143,15 +136,16 @@ PlaidRouter.post("/webhook", async (req, res) => {
       case "SYNC":
         if (code == "SYNC_UPDATES_AVAILABLE") {
           const itemId = req.body["item_id"];
-          const doc = db.collection("Items").doc(itemId);
-          const data = await doc.get().data();
+          const docRef = db.collection("Items").doc(itemId);
+          const doc = await docRef.get()
+          const data = await doc.data();
           const transactionsResponse = await PlaidClient.transactionsSync({
             access_token: data.accessToken,
           });
           const updatedTransactions = data.transactions.concat(
               transactionsResponse.data.added,
           );
-          await doc.set({
+          await docRef.set({
             transactions: updatedTransactions,
           }, {merge: true});
           res.status(200).send("Transactions updated.");
@@ -165,6 +159,5 @@ PlaidRouter.post("/webhook", async (req, res) => {
     res.status(500).send("Error with Webhook Event: " + error.message);
   }
 });
-
 
 module.exports = {PlaidRouter};
