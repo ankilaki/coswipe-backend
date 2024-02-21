@@ -31,7 +31,7 @@ function authenticate(req, res, next) {
         // }
 
         // attach uid to body for the route to use
-        req.headers.uid = decodedToken.uid;
+        req.headers.userId = decodedToken.uid;
         next();
       })
       .catch((error) => {

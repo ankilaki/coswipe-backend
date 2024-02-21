@@ -19,6 +19,9 @@ app.use("/plaid", PlaidRouter);
 const {UserRouter} = require("./routers/UserRouter");
 app.use("/users", authenticate, UserRouter);
 
+const {GroupRouter} = require("./routers/GroupRouter");
+app.use("/groups", authenticate, GroupRouter);
+
 main.use("/v1", app);
 main.use(bodyparser.json());
 // main.use(bodyparser.urlencoded({extended: true}))

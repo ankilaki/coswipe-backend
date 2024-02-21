@@ -19,7 +19,7 @@ const configuration = new Configuration({
 const PlaidClient = new PlaidApi(configuration);
 
 PlaidRouter.get("/link-token", authenticate, async (req, res) => {
-  const userId = req.headers.uid;
+  const userId = req.headers.userId;
   const type = req.query.type;
 
   try {
@@ -81,7 +81,7 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
 
 
 PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
-  const userId = req.headers.uid;
+  const userId = req.headers.userId;
   const type = req.body.type;
 
   try {
@@ -137,8 +137,8 @@ PlaidRouter.post("/webhook", async (req, res) => {
         if (code == "SYNC_UPDATES_AVAILABLE") {
           const itemId = req.body["item_id"];
           const docRef = db.collection("Items").doc(itemId);
-          const doc = await docRef.get()
-          const data = await doc.data();
+          const doc = await docRef.get();
+          const data = doc.data();
           const transactionsResponse = await PlaidClient.transactionsSync({
             access_token: data.accessToken,
           });

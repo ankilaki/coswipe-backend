@@ -1,0 +1,59 @@
+const {createGroup, getGroup, sendGroupInvite, joinGroupInvite} = require(".");
+const express = require("express");
+const groupRouter = express.Router();
+
+groupRouter.post("/create", async (req, res) => {
+  const userId = req.headers.userId;
+  try {
+    const groupId = await createGroup(req.body.name, userId, req.body.limit);
+    res.status(201).send({groupId});
+  } catch (error) {
+    res.status(400).send(error.message);
+  }
+});
+
+groupRouter.get("/:groupId", async (req, res) => {
+  const userId = req.headers.userId;
+  const groupId = req.params.groupId;
+
+  try {
+    const groupData = await getGroup(groupId);
+
+    if (groupData.members.includes(userId)) {
+      res.status(200).send(groupData);
+    } else if (groupData.invited.includes(userId)) {
+      res.status(200).send({
+        name: groupData.name,
+        owner: groupData.owner,
+        limit: groupData.limit,
+        members: groupData.members,
+      });
+    }
+  } catch (error) {
+    res.status(500).send(error);
+  }
+});
+
+groupRouter.post("/:groupId/invite", async (req, res) => {
+  const userId = req.headers.userId;
+  const groupId = req.params.groupId;
+
+  try {
+    await sendGroupInvite(req.body.invited, userId, groupId);
+    res.status(201).send({status: "success"});
+  } catch (error) {
+    res.status(400).send(error);
+  }
+});
+
+groupRouter.post("/:groupId/join", async (req, res) => {
+  const userId = req.headers.userId;
+  const groupId = req.params.groupId;
+
+  try {
+    await joinGroupInvite(userId, groupId);
+    res.status(201).send({status: "success"});
+  } catch (error) {
+    res.status(400).send(error);
+  }
+});
