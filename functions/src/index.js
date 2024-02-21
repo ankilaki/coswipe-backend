@@ -10,16 +10,16 @@ admin.initializeApp(functions.config().firebase);
 const app = express();
 const main = express();
 
-const {AuthRouter} = require("./routers/AuthRouter");
+const {AuthRouter} = require("./services/users/AuthRouter");
 app.use("/auth", AuthRouter);
 
-const {PlaidRouter} = require("./routers/PlaidRouter");
+const {PlaidRouter} = require("./services/plaid/PlaidRouter");
 app.use("/plaid", PlaidRouter);
 
-const {UserRouter} = require("./routers/UserRouter");
+const {UserRouter} = require("./services/users/UserRouter");
 app.use("/users", authenticate, UserRouter);
 
-const {GroupRouter} = require("./routers/GroupRouter");
+const {GroupRouter} = require("./services/groups/GroupRouter");
 app.use("/groups", authenticate, GroupRouter);
 
 main.use("/v1", app);
