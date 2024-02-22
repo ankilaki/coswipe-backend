@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const {FieldValue} = require("firebase-admin/firestore");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Items";
@@ -25,24 +26,23 @@ async function createItem(itemId, userId, type, accessToken, transactions) {
  * @param {UUID} itemId
  */
 async function getItem(itemId) {
-  await db.collection(COLLECTION_NAME).doc(itemId).get().then((ref) => {
-    if (!ref.exists) {
-      throw new Error("User not found");
-    } else {
-      return ref.data();
-    }
-  });
+  const itemRef = db.collection(COLLECTION_NAME).doc(itemId);
+  const doc = await itemRef.get();
+  if (!doc.exists) {
+    throw new Error("Item not found");
+  } else {
+    return doc.data();
+  }
 }
 
 /**
  * UPDATE an Items's transactions data
  * @param {UUID} itemId
- * @param {Object} newTransactions
+ * @param {Array} newTransactions
  */
 async function updateItemTransactions(itemId, newTransactions) {
-  const itemData = getItem(itemId);
   await db.collection(COLLECTION_NAME).doc(itemId).set({
-    transactions: itemData.transactions.concat(newTransactions),
+    transactions: FieldValue.arrayUnion(...newTransactions),
   }, {merge: true});
 }
 

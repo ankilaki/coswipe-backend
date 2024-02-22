@@ -25,4 +25,5 @@ UserRouter.get("/:userId", async (req, res) => {
   }
 });
 
+
 module.exports = {UserRouter};

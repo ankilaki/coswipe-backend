@@ -5,13 +5,14 @@ const AuthRouter = express.Router();
 
 AuthRouter.post("/signup", async (req, res) => {
   try {
-    await createUser(
+    const userId = await createUser(
         req.body.firstName,
         req.body.lastName,
         req.body.email,
         req.body.phone,
         req.body.password,
     );
+    res.status(201).send({userId});
   } catch (error) {
     res.status(400).send(error.message);
   }

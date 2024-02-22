@@ -1,8 +1,8 @@
 const {createGroup, getGroup, sendGroupInvite, joinGroupInvite} = require(".");
 const express = require("express");
-const groupRouter = express.Router();
+const GroupRouter = express.Router();
 
-groupRouter.post("/create", async (req, res) => {
+GroupRouter.post("/", async (req, res) => {
   const userId = req.headers.userId;
   try {
     const groupId = await createGroup(req.body.name, userId, req.body.limit);
@@ -12,7 +12,7 @@ groupRouter.post("/create", async (req, res) => {
   }
 });
 
-groupRouter.get("/:groupId", async (req, res) => {
+GroupRouter.get("/:groupId", async (req, res) => {
   const userId = req.headers.userId;
   const groupId = req.params.groupId;
 
@@ -28,13 +28,15 @@ groupRouter.get("/:groupId", async (req, res) => {
         limit: groupData.limit,
         members: groupData.members,
       });
+    } else {
+      res.status(401).send({error: "User not authorized to access group"});
     }
   } catch (error) {
-    res.status(500).send(error);
+    res.status(500).send(error.message);
   }
 });
 
-groupRouter.post("/:groupId/invite", async (req, res) => {
+GroupRouter.post("/:groupId/invite", async (req, res) => {
   const userId = req.headers.userId;
   const groupId = req.params.groupId;
 
@@ -46,7 +48,7 @@ groupRouter.post("/:groupId/invite", async (req, res) => {
   }
 });
 
-groupRouter.post("/:groupId/join", async (req, res) => {
+GroupRouter.post("/:groupId/join", async (req, res) => {
   const userId = req.headers.userId;
   const groupId = req.params.groupId;
 
@@ -57,3 +59,5 @@ groupRouter.post("/:groupId/join", async (req, res) => {
     res.status(400).send(error);
   }
 });
+
+module.exports = {GroupRouter};

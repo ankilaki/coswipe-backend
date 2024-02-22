@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const {getUser, updateUser} = require("../users");
+const {FieldValue} = require("firebase-admin/firestore");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Groups";
@@ -17,11 +18,16 @@ async function createGroup(name, owner, limit) {
     owner,
     limit: Math.min(limit, 5000),
     totalCharge: 0,
-    members: [],
+    members: [owner],
     invited: [],
     splits: [],
   };
-  const groupRef = await db.collection("Groups").add(group);
+  const groupRef = await db.collection(COLLECTION_NAME).add(group);
+
+  await updateUser(owner, {
+    groups: FieldValue.arrayUnion(groupRef.id),
+  });
+
   return groupRef.id;
 }
 
@@ -32,13 +38,13 @@ async function createGroup(name, owner, limit) {
  * @return {Object} - Group's data
  */
 async function getGroup(groupId) {
-  await db.collection(COLLECTION_NAME).doc(groupId).get().then((ref) => {
-    if (!ref.exists) {
-      throw new Error("Group not found");
-    } else {
-      return ref.data();
-    }
-  });
+  const grouRef = db.collection(COLLECTION_NAME).doc(groupId);
+  const doc = await grouRef.get();
+  if (!doc.exists) {
+    throw new Error("Group not found");
+  } else {
+    return doc.data();
+  }
 }
 
 /**
@@ -63,20 +69,17 @@ async function updateGroup(groupId, updates) {
  * @param {UUID} groupId
  */
 async function sendGroupInvite(recipientId, userId, groupId) {
-  const groupData = getGroup(groupId);
+  const groupData = await getGroup(groupId);
   if (!groupData.members.includes(userId)) {
-    throw new Error("Reqeuster not part of group");
+    throw new Error("Requester not part of group");
   }
 
-  const recipientData = await getUser(recipientId);
-  recipientData.invited.push(groupId);
   await updateUser(recipientId, {
-    invited: recipientData.invited,
+    invited: FieldValue.arrayUnion(groupId),
   });
 
-  groupData.invited.push(recipientData);
   await updateGroup(groupId, {
-    invited: groupData.invited,
+    invited: FieldValue.arrayUnion(recipientId),
   });
 }
 
@@ -92,24 +95,18 @@ async function joinGroupInvite(userId, groupId) {
   const groupIndex = userData.invited.indexOf(groupId);
   const userIndex = groupData.invited.indexOf(userId);
 
-  if ( groupIndex < 0 || userIndex < 0) {
+  if (groupIndex < 0 || userIndex < 0) {
     throw new Error("User was not invited to group");
   }
 
-  userData.groups.push(groupId);
-  userData.invited.splice(groupIndex, 1);
-
-  updateUser(userId, {
-    groups: userData.groups,
-    invited: userData.invited,
+  await updateUser(userId, {
+    groups: FieldValue.arrayUnion(groupId),
+    invited: FieldValue.arrayRemove(groupId),
   });
 
-  groupData.members.push(userId);
-  groupData.invited.splice(userIndex, 1);
-
-  updateGroup(groupId, {
-    members: groupData.members,
-    invited: groupData.invited,
+  await updateGroup(groupId, {
+    members: FieldValue.arrayUnion(userId),
+    invited: FieldValue.arrayRemove(userId),
   });
 }
 

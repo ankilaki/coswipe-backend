@@ -41,13 +41,13 @@ async function createUser(firstName, lastName, email, phone, password) {
  * @return {Object} User's data
  */
 async function getUser(userId) {
-  await db.collection(COLLECTION_NAME).doc(userId).get().then((ref) => {
-    if (!ref.exists) {
-      throw new Error("User not found");
-    } else {
-      return ref.data();
-    }
-  });
+  const userRef = db.collection(COLLECTION_NAME).doc(userId);
+  const doc = await userRef.get();
+  if (!doc.exists) {
+    throw new Error("User not found");
+  } else {
+    return doc.data();
+  }
 }
 
 /**

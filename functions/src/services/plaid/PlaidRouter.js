@@ -1,12 +1,10 @@
 const express = require("express");
 const {Configuration, PlaidEnvironments, PlaidApi} = require("plaid");
 const PlaidRouter = express.Router();
-const authenticate = require("../util/authenticate");
+const authenticate = require("../../util/authenticate");
 require("dotenv").config();
-const admin = require("firebase-admin");
-const {createItem} = require("../items");
+const {createItem, getItem, updateItemTransactions} = require("../items");
 const {updateUser} = require("../users");
-const db = admin.firestore();
 
 const configuration = new Configuration({
   basePath: PlaidEnvironments.development,
@@ -123,21 +121,14 @@ PlaidRouter.post("/webhook", async (req, res) => {
     const code = req.body["webhook_code"];
 
     switch (type) {
-      case "SYNC":
+      case "TRANSACTIONS":
         if (code == "SYNC_UPDATES_AVAILABLE") {
           const itemId = req.body["item_id"];
-          const docRef = db.collection("Items").doc(itemId);
-          const doc = await docRef.get();
-          const data = doc.data();
+          const data = await getItem(itemId);
           const transactionsResponse = await PlaidClient.transactionsSync({
             access_token: data.accessToken,
           });
-          const updatedTransactions = data.transactions.concat(
-              transactionsResponse.data.added,
-          );
-          await docRef.set({
-            transactions: updatedTransactions,
-          }, {merge: true});
+          await updateItemTransactions(itemId, transactionsResponse.data.added);
           res.status(200).send("Transactions updated.");
         }
         break;
