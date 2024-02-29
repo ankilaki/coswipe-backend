@@ -22,6 +22,9 @@ app.use("/users", authenticate, UserRouter);
 const {GroupRouter} = require("./services/groups/GroupRouter");
 app.use("/groups", authenticate, GroupRouter);
 
+const {SplitRouter} = require("./services/splits/SplitRouter");
+app.use("/splits", authenticate, SplitRouter);
+
 main.use("/v1", app);
 main.use(bodyparser.json());
 // main.use(bodyparser.urlencoded({extended: true}))

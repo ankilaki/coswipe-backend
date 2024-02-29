@@ -48,4 +48,46 @@ async function updateItemTransactions(itemId, newTransactions) {
 
 // DELETE: TODO
 
-module.exports = {createItem, getItem, updateItemTransactions};
+/**
+ * READ transaction data from an item
+ * @param {UUID} itemId
+ * @param {UUID} transactionId
+ * @return {Object} - transaction data
+ */
+async function getItemTransaction(itemId, transactionId) {
+  const itemData = await getItem(itemId);
+  for (const transaction of itemData.transactions) {
+    if (transaction.transaction_id == transactionId) {
+      return transaction;
+    }
+  }
+  throw new Error("Transaction not in item");
+}
+
+/**
+ * Indicate that transaction has already been split
+ * @param {UUID} itemId
+ * @param {UUID} transactionId
+ * @param {UUID} splitId
+ */
+async function updateItemTransactionHasBeenSplitted(
+    itemId, transactionId, splitId,
+) {
+  const itemData = await getItem(itemId);
+  for (const transaction of itemData.transactions) {
+    if (transaction.transaction_id == transactionId) {
+      transaction.splitId = splitId;
+      await db.collection(COLLECTION_NAME).doc(itemId).set({
+        transactions: itemData.transactions,
+      }, {merge: true});
+      return;
+    }
+  }
+  throw new Error("Transaction not in item");
+}
+
+module.exports = {
+  createItem, getItem,
+  updateItemTransactions, getItemTransaction,
+  updateItemTransactionHasBeenSplitted,
+};
