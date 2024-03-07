@@ -41,7 +41,10 @@ GroupRouter.post("/:groupId/invite", async (req, res) => {
   const groupId = req.params.groupId;
 
   try {
-    await sendGroupInvite(req.body.invited, userId, groupId);
+    for (const user of req.body.invited) {
+      await sendGroupInvite(user, userId, groupId);
+    }
+
     res.status(201).send({status: "success"});
   } catch (error) {
     res.status(400).send(error);

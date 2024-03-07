@@ -41,9 +41,9 @@ async function createSplit(userId, transactionId, groupId) {
 
   // check if transaction has already been splitted
 
-  const splitAmount = (
+  const splitAmount = parseFloat((
     transactionData.amount / groupData.members.length
-  ).toFixed(2);
+  ).toFixed(2));
   groupData.members.splice(
       groupData.members.indexOf(userId),
       1,
