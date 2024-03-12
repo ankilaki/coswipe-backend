@@ -29,7 +29,9 @@ GroupRouter.get("/:groupId", async (req, res) => {
         members: groupData.members,
       });
     } else {
-      res.status(401).send({error: "User not authorized to access group"});
+      res.status(200).send({
+        name: groupData.name,
+      });
     }
   } catch (error) {
     res.status(500).send(error.message);
