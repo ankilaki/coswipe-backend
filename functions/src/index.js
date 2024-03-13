@@ -25,6 +25,9 @@ app.use("/groups", authenticate, GroupRouter);
 const {SplitRouter} = require("./services/splits/SplitRouter");
 app.use("/splits", authenticate, SplitRouter);
 
+const {ItemRouter} = require("./services/items/ItemRouter");
+app.use("/items", authenticate, ItemRouter);
+
 main.use("/v1", app);
 main.use(bodyparser.json());
 // main.use(bodyparser.urlencoded({extended: true}))
