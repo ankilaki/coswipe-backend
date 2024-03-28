@@ -4,8 +4,11 @@ const express = require("express");
 const bodyparser = require("body-parser");
 const {onRequest} = require("firebase-functions/v1/https");
 const authenticate = require("./util/authenticate");
+const {logger} = require("firebase-functions");
+
 
 admin.initializeApp(functions.config().firebase);
+const db = admin.firestore();
 
 const app = express();
 const main = express();
@@ -33,3 +36,17 @@ main.use(bodyparser.json());
 // main.use(bodyparser.urlencoded({extended: true}))
 
 exports.api = onRequest(main);
+
+const {updateGroup} = require("./services/groups");
+exports.monthlyreset = functions.pubsub.schedule("0 0 1 * *")
+    .onRun(async () => {
+      // get all monthly groups
+      (await db.collection("Groups").where("monthly", "==", true).get())
+          .forEach(async (snap) => {
+            await updateGroup(snap.id, {
+              totalCharge: 0,
+            });
+          });
+
+      logger.log("Monthly groups were reset.");
+    });

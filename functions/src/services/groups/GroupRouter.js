@@ -1,11 +1,13 @@
-const {createGroup, getGroup, sendGroupInvite, joinGroupInvite} = require(".");
+const {createGroup, getGroup, sendGroupInvite,
+  joinGroupInvite, cancelInvite, deactivateGroup} = require(".");
 const express = require("express");
 const GroupRouter = express.Router();
 
 GroupRouter.post("/", async (req, res) => {
   const userId = req.headers.userId;
   try {
-    const groupId = await createGroup(req.body.name, userId, req.body.limit);
+    const groupId = await createGroup(req.body.name, userId, req.body.limit,
+        req.body.monthly, req.body.onlyAdminCharges);
     res.status(201).send({groupId});
   } catch (error) {
     res.status(400).send(error.message);
@@ -49,7 +51,7 @@ GroupRouter.post("/:groupId/invite", async (req, res) => {
 
     res.status(201).send({status: "success"});
   } catch (error) {
-    res.status(400).send(error);
+    res.status(400).send(error.message);
   }
 });
 
@@ -61,7 +63,32 @@ GroupRouter.post("/:groupId/join", async (req, res) => {
     await joinGroupInvite(userId, groupId);
     res.status(201).send({status: "success"});
   } catch (error) {
-    res.status(400).send(error);
+    res.status(400).send(error.message);
+  }
+});
+
+GroupRouter.post("/:groupId/cancelInvite", async (req, res) => {
+  const userId = req.headers.userId;
+  const groupId = req.params.groupId;
+  const invited = req.body.invited;
+
+  try {
+    await cancelInvite(invited, userId, groupId);
+    res.status(201).send("Invite has been cancelled.");
+  } catch (error) {
+    res.status(400).send(error.message);
+  }
+});
+
+GroupRouter.post("/:groupId/deactivate", async (req, res) => {
+  const userId = req.headers.userId;
+  const groupId = req.params.groupId;
+
+  try {
+    await deactivateGroup(groupId, userId);
+    res.status(201).send("Group has been deactivated.");
+  } catch (error) {
+    res.status(401).send(error.message);
   }
 });
 

@@ -21,8 +21,21 @@ async function createSplit(userId, transactionId, groupId) {
   const userData = await getUser(userId);
   const groupData = await getGroup(groupId);
 
+  if (!groupData.active) {
+    throw new Error("Group is not active.");
+  }
+
   if (!groupData.members.includes(userId)) {
-    throw new Error("User not a member of the group");
+    throw new Error("User not a member of the group.");
+  }
+
+  if (groupData.onlyAdminCharges && userId != groupData.owner) {
+    throw new Error("Only Admins can charge this group.");
+  }
+
+  if (groupData.members.length < 2) {
+    throw new Error("At least 2 members must be a part" +
+    " of the group to split transactions.");
   }
 
   const transactionData = await getItemTransaction(
@@ -31,12 +44,12 @@ async function createSplit(userId, transactionId, groupId) {
   );
 
   if (transactionData.splitId) {
-    throw new Error("Transaction has already been split");
+    throw new Error("Transaction has already been split.");
   }
 
   if (transactionData.amount + groupData.totalCharge > groupData.limit) {
     throw new Error("Transaction cannot be split because it" +
-            " exceeds monthly limit set for group");
+            " exceeds monthly limit set for group.");
   }
 
   // check if transaction has already been splitted
@@ -89,7 +102,7 @@ async function getSplit(splitId) {
   const splitRef = db.collection(COLLECTION_NAME).doc(splitId);
   const doc = await splitRef.get();
   if (!doc.exists) {
-    throw new Error("Split not found");
+    throw new Error("Split not found.");
   } else {
     return doc.data();
   }
@@ -112,7 +125,7 @@ async function verifyAndSplit(members, creditUserData, amount) {
   for (const memberId of members) {
     const userData = await getUser(memberId);
     if (userData.balance < amount) {
-      throw new Error("One or more users does not have enough to cover split");
+      throw new Error("One or more users does not have enough to cover split.");
     }
     data.push({userId: memberId, ...userData});
   }

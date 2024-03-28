@@ -9,15 +9,20 @@ const COLLECTION_NAME = "Groups";
  * CREATE a group
  * @param {String} name
  * @param {UUID} owner
- * @param {Integer} limit
+ * @param {number} limit
+ * @param {boolean} monthly
+ * @param {boolean} onlyAdminCharges
  * @return {UUID} - Id for newly created group
  */
-async function createGroup(name, owner, limit) {
+async function createGroup(name, owner, limit, monthly, onlyAdminCharges) {
   const group = {
     name,
     owner,
+    active: true, // Only active groups can be charged
+    onlyAdminCharges,
     limit: Math.min(limit, 5000),
     totalCharge: 0,
+    monthly, // TRUE if Monthly limit, FALSE if One time Limit
     members: [owner],
     invited: [],
     splits: [],
@@ -70,8 +75,13 @@ async function updateGroup(groupId, updates) {
  */
 async function sendGroupInvite(recipientId, userId, groupId) {
   const groupData = await getGroup(groupId);
-  if (!groupData.members.includes(userId)) {
-    throw new Error("Requester not part of group");
+
+  if (!groupData.active) {
+    throw new Error("Group is not active.");
+  }
+
+  if (userId != groupData.owner) {
+    throw new Error("Only Admins can invite users.");
   }
 
   await updateUser(recipientId, {
@@ -92,6 +102,10 @@ async function joinGroupInvite(userId, groupId) {
   const groupData = await getGroup(groupId);
   const userData = await getUser(userId);
 
+  if (!groupData.active) {
+    throw new Error("Group is not active.");
+  }
+
   const groupIndex = userData.invited.indexOf(groupId);
   const userIndex = groupData.invited.indexOf(userId);
 
@@ -110,7 +124,51 @@ async function joinGroupInvite(userId, groupId) {
   });
 }
 
+/**
+ * Cancel an invite to join a group
+ * @param {UUID} recieverId
+ * @param {UUID} requesterId
+ * @param {UUID} groupId
+ */
+async function cancelInvite(recieverId, requesterId, groupId) {
+  const groupData = await getGroup(groupId);
+
+  if (requesterId != groupData.owner && recieverId != requesterId) {
+    throw new Error("Only Admins can cancel an invitation.");
+  }
+
+  if (!groupData.invited.includes(recieverId)) {
+    throw new Error("User was not invited to the group.");
+  }
+
+  // remove receivedId from invited in group doc and user doc for receiver Id
+  await updateUser(recieverId, {
+    invited: FieldValue.arrayRemove(groupId),
+  });
+
+  await updateGroup(groupId, {
+    invited: FieldValue.arrayRemove(recieverId),
+  });
+}
+
+/**
+ * Deactivate a group
+ * @param {UUID} groupId
+ * @param {UUID} requesterId
+ */
+async function deactivateGroup(groupId, requesterId) {
+  const groupData = await getGroup(groupId);
+  if (requesterId != groupData.owner) {
+    throw new Error("Only Admins can deactivate a group");
+  }
+
+  await updateGroup(groupId, {
+    active: false,
+  });
+}
+
 module.exports = {
   createGroup, getGroup, updateGroup,
-  sendGroupInvite, joinGroupInvite,
+  sendGroupInvite, joinGroupInvite, cancelInvite,
+  deactivateGroup,
 };
