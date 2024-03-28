@@ -167,8 +167,28 @@ async function deactivateGroup(groupId, requesterId) {
   });
 }
 
+/**
+ * Leave a group
+ * @param {UUID} groupId
+ * @param {UUID} requesterId
+ */
+async function leaveGroup(groupId, requesterId) {
+  const groupData = await getGroup(groupId);
+  if (!groupData.members.includes(requesterId)) {
+    throw new Error("User is not in the group");
+  }
+
+  if (requesterId == groupData.owner) {
+    throw new Error("Admins cannot leave the group");
+  }
+
+  await updateGroup(groupId, {
+    members: FieldValue.arrayRemove(requesterId),
+  });
+}
+
 module.exports = {
   createGroup, getGroup, updateGroup,
   sendGroupInvite, joinGroupInvite, cancelInvite,
-  deactivateGroup,
+  deactivateGroup, leaveGroup,
 };

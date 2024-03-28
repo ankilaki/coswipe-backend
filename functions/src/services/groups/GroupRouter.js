@@ -1,5 +1,5 @@
 const {createGroup, getGroup, sendGroupInvite,
-  joinGroupInvite, cancelInvite, deactivateGroup} = require(".");
+  joinGroupInvite, cancelInvite, deactivateGroup, leaveGroup} = require(".");
 const express = require("express");
 const GroupRouter = express.Router();
 
@@ -87,6 +87,18 @@ GroupRouter.post("/:groupId/deactivate", async (req, res) => {
   try {
     await deactivateGroup(groupId, userId);
     res.status(201).send("Group has been deactivated.");
+  } catch (error) {
+    res.status(401).send(error.message);
+  }
+});
+
+GroupRouter.post("/:groupId/leave", async (req, res) => {
+  const userId = req.headers.userId;
+  const groupId = req.params.groupId;
+
+  try {
+    await leaveGroup(groupId, userId);
+    res.status(201).send("You have left the group.");
   } catch (error) {
     res.status(401).send(error.message);
   }
