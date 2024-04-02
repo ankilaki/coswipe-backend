@@ -27,7 +27,6 @@ async function sendMail(to, subject, text, html) {
     html,
   });
 }
-sendMail("ankilaki1020@gmail.com", "test", null, "<html><p>testing</p></html>");
 
 module.exports = {sendMail};
 
