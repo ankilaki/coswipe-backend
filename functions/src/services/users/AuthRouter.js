@@ -1,24 +1,24 @@
 const express = require("express");
-const { createUser, updateUser, getUser } = require(".");
+const {createUser, updateUser, getUser} = require(".");
 const authenticate = require("../../util/authenticate");
-const { getItem, updateItem } = require("../items");
+const {getItem, updateItem} = require("../items");
 const PlaidClient = require("../plaid");
-const { sendMail } = require("../../util/mail");
-const { generateAuthorizationConfirmationHTML } = require("../../util/legal");
+const {sendMail} = require("../../util/mail");
+const {generateAuthorizationConfirmationHTML} = require("../../util/legal");
 const AuthRouter = express.Router();
 
 
 AuthRouter.post("/signup", async (req, res) => {
   try {
     const userId = await createUser(
-      req.body.firstName,
-      req.body.lastName,
-      req.body.email,
-      req.body.phone,
-      req.body.password,
-      req.body.address,
+        req.body.firstName,
+        req.body.lastName,
+        req.body.email,
+        req.body.phone,
+        req.body.password,
+        req.body.address,
     );
-    res.status(201).send({ userId });
+    res.status(201).send({userId});
   } catch (error) {
     res.status(400).send(error.message);
   }
@@ -53,20 +53,20 @@ AuthRouter.post("/authorize", authenticate, async (req, res) => {
       res.status(401).send("User not authorized to access item");
     }
 
-    const { data } = await PlaidClient.accountsGet({
+    const {data} = await PlaidClient.accountsGet({
       access_token: itemData.accessToken,
     });
 
     const authData = await PlaidClient.authGet({
-      access_token: itemData.accessToken
-    })
+      access_token: itemData.accessToken,
+    });
 
     const institutionName = await PlaidClient.institutionsGetById({
       institution_id: data.item.institution_id,
-      country_codes: ['US'], // Include the appropriate country codes
-    }).then(response => {
+      country_codes: ["US"], // Include the appropriate country codes
+    }).then((response) => {
       return response.data.institution.name;
-    })
+    });
 
     const authorization = {
       bankName: institutionName,
@@ -87,11 +87,11 @@ AuthRouter.post("/authorize", authenticate, async (req, res) => {
     });
 
     await sendMail(
-      userData.email,
-      "CoSwipe Authorization Agreement",
-      null,
-      generateAuthorizationConfirmationHTML(authorization)
-    )
+        userData.email,
+        "CoSwipe Authorization Agreement",
+        null,
+        generateAuthorizationConfirmationHTML(authorization),
+    );
 
     res.status(201).send("You have accepted the Authorization Agreement.");
   } catch (error) {
@@ -99,4 +99,4 @@ AuthRouter.post("/authorize", authenticate, async (req, res) => {
   }
 });
 
-module.exports = { AuthRouter };
+module.exports = {AuthRouter};

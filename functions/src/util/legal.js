@@ -1,19 +1,24 @@
+/**
+ * Generates HTML for Authorization confirmation
+ * @param {object} authorization
+ * @return {String} - HTML
+ */
 function generateAuthorizationConfirmationHTML(authorization) {
-    const dateObject = new Date(authorization.timestamp);
+  const dateObject = new Date(authorization.timestamp);
 
-    // Extracting day, month, and year components
-    const day = dateObject.getDate();
-    const month = dateObject.getMonth() + 1; // Month starts from 0, so adding 1
-    const year = dateObject.getFullYear();
+  // Extracting day, month, and year components
+  const day = dateObject.getDate();
+  const month = dateObject.getMonth() + 1; // Month starts from 0, so adding 1
+  const year = dateObject.getFullYear();
 
-    // Adding leading zeros if necessary
-    const formattedDay = String(day).padStart(2, '0');
-    const formattedMonth = String(month).padStart(2, '0');
+  // Adding leading zeros if necessary
+  const formattedDay = String(day).padStart(2, "0");
+  const formattedMonth = String(month).padStart(2, "0");
 
-    // Returning formatted date string in MM/DD/YYYY format
-    const formattedDate =  `${formattedMonth}/${formattedDay}/${year}`;
+  // Returning formatted date string in MM/DD/YYYY format
+  const formattedDate = `${formattedMonth}/${formattedDay}/${year}`;
 
-    return (
+  return (
     `
     <html>
         <table>
@@ -41,10 +46,17 @@ function generateAuthorizationConfirmationHTML(authorization) {
         <p/>
         <p/>
         <p>
-        Thank you for signing up for direct debits from CoSwipe Inc. You have authorized CoSwipe Inc to debit the bank account specified above for any amount owed for charges arising from your use of CoSwipe Inc’ services and/or purchase of products from CoSwipe Inc, pursuant to CoSwipe Inc’ website and terms, until this authorization is revoked. You may amend or cancel this authorization at any time by providing notice to CoSwipe Inc with 30 (thirty) days notice.
+            Thank you for signing up for direct debits from CoSwipe Inc. 
+            You have authorized CoSwipe Inc to debit the bank account specified 
+            above for any amount owed for charges arising from your use of 
+            CoSwipe Inc’ services and/or purchase of products from CoSwipe Inc, 
+            pursuant to CoSwipe Inc’ website and terms, until this 
+            authorization is revoked. You may amend or cancel this 
+            authorization at any time by providing notice to CoSwipe Inc with 
+            30 (thirty) days notice.
         </P>
     </html>
-    `)
+    `);
 }
 
-module.exports = {generateAuthorizationConfirmationHTML}
+module.exports = {generateAuthorizationConfirmationHTML};
