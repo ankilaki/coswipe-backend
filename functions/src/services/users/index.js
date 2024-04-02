@@ -10,20 +10,24 @@ const COLLECTION_NAME = "Users";
  * @param {string} email
  * @param {string} phone
  * @param {string} password
+ * @param {object} address
  * @return {UUID} - Id of newly created user
  */
-async function createUser(firstName, lastName, email, phone, password) {
+async function createUser(firstName, lastName, email,
+    phone, password, address) {
   const user = {
     firstName,
     lastName,
     email,
     phone,
+    address,
     card: null,
     bank: null,
     balance: 0,
     groups: [],
     invited: [],
     transfers: [],
+    acceptedTerms: false,
   };
 
   const userRecord = await admin.auth().createUser({

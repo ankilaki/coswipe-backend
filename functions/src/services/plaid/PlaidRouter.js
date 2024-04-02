@@ -32,7 +32,7 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
           },
           client_name: "CoSwipe",
           country_codes: ["US"],
-          products: ["auth", "transfer"],
+          products: ["auth"],
           language: "en",
           redirect_uri: "https://coswipe.net",
           webhook: process.env.API_URL + "/plaid/webhook",
@@ -55,9 +55,9 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
           redirect_uri: "https://coswipe.net",
           webhook: process.env.API_URL + "/plaid/webhook",
           account_filters: {
-            depository: {
-              account_subtypes: ["checking"],
-            },
+            // depository: {
+            //   account_subtypes: ["checking"],
+            // },
             credit: {
               account_subtypes: ["credit card"],
             },

@@ -36,6 +36,18 @@ async function getItem(itemId) {
 }
 
 /**
+ * Update an Item
+ * @param {UUID} itemId
+ * @param {Object} updates
+ */
+async function updateItem(itemId, updates) {
+  await db.collection(COLLECTION_NAME).doc(itemId).set(
+      updates,
+      {merge: true},
+  );
+}
+
+/**
  * UPDATE an Items's transactions data
  * @param {UUID} itemId
  * @param {Array} newTransactions
@@ -90,4 +102,5 @@ module.exports = {
   createItem, getItem,
   updateItemTransactions, getItemTransaction,
   updateItemTransactionHasBeenSplitted,
+  updateItem,
 };

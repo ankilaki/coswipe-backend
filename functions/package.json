@@ -19,6 +19,7 @@
     "firebase": "^10.8.0",
     "firebase-admin": "^11.8.0",
     "firebase-functions": "^4.3.1",
+    "nodemailer": "^6.9.13",
     "plaid": "^20.0.0"
   },
   "devDependencies": {
