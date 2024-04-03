@@ -49,10 +49,9 @@ async function createSplit(userId, transactionId, groupId) {
 
   if (transactionData.amount + groupData.totalCharge > groupData.limit) {
     throw new Error("Transaction cannot be split because it" +
-            " exceeds monthly limit set for group.");
+            " exceeds limit set for group.");
   }
 
-  // check if transaction has already been splitted
 
   const splitAmount = parseFloat((
     transactionData.amount / groupData.members.length

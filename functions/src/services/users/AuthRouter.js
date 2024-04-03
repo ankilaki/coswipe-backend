@@ -2,7 +2,7 @@ const express = require("express");
 const {createUser, updateUser, getUser} = require(".");
 const authenticate = require("../../util/authenticate");
 const {getItem, updateItem} = require("../items");
-const PlaidClient = require("../plaid");
+const {PlaidClient} = require("../plaid");
 const {sendMail} = require("../../util/mail");
 const {generateAuthorizationConfirmationHTML} = require("../../util/legal");
 const AuthRouter = express.Router();
@@ -71,7 +71,7 @@ AuthRouter.post("/authorize", authenticate, async (req, res) => {
     const authorization = {
       bankName: institutionName,
       bankNumber: data.accounts[0].mask,
-      routingNumber: authData.data.number.ach[0].routing,
+      routingNumber: authData.data.numbers.ach[0].routing,
       name: `${userData.firstName} ${userData.lastName}`,
       address: userData.address,
       phone: userData.phone,
@@ -79,7 +79,6 @@ AuthRouter.post("/authorize", authenticate, async (req, res) => {
       email: userData.email,
       ip: req.ip,
       timestamp: Date.now(),
-
     };
 
     await updateItem(userData.bank, {
