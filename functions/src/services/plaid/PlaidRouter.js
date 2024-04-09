@@ -3,7 +3,8 @@ const {Configuration, PlaidEnvironments, PlaidApi} = require("plaid");
 const PlaidRouter = express.Router();
 const authenticate = require("../../util/authenticate");
 require("dotenv").config();
-const {createItem, getItem, updateItemTransactions} = require("../items");
+const {createItem, getItem,
+  updateItemTransactions, updateItem} = require("../items");
 const {updateUser} = require("../users");
 
 const configuration = new Configuration({
@@ -96,14 +97,28 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
     const itemId = response.data.item_id;
 
     if (type == "bank") {
+      const accountsResponse = await PlaidClient.accountsGet({
+        access_token: accessToken,
+      });
+      const processorTokenResponse = await PlaidClient.processorTokenCreate({
+        access_token: accessToken,
+        account_id: accountsResponse.data.accounts[0].account_id,
+        processor: "achq",
+      });
+
       await createItem(itemId, userId, type, accessToken, []);
+      await updateItem(itemId, {
+        processorToken: processorTokenResponse.data.processor_token,
+      });
       await updateUser(userId, {bank: itemId});
     } else {
       const transactionsResponse = await PlaidClient.transactionsSync({
         access_token: accessToken,
       });
       await createItem(itemId, userId, type, accessToken,
-          transactionsResponse.data.added,
+          transactionsResponse.data.added.filter(
+              (transaction) => transaction.amount > 0,
+          ),
       );
       await updateUser(userId, {card: itemId});
     }
@@ -128,7 +143,10 @@ PlaidRouter.post("/webhook", async (req, res) => {
           const transactionsResponse = await PlaidClient.transactionsSync({
             access_token: data.accessToken,
           });
-          await updateItemTransactions(itemId, transactionsResponse.data.added);
+          await updateItemTransactions(itemId,
+              transactionsResponse.data.added.filter(
+                  (transaction) => transaction.amount > 0,
+              ));
           res.status(200).send("Transactions updated.");
         }
         break;

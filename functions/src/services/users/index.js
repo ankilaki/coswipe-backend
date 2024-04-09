@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const {getItem} = require("../items");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Users";
@@ -98,5 +99,37 @@ async function searchUser(searchTerm) {
   return data;
 }
 
+/**
+ * Checks whether a user has done prerequisites
+ * @param {UUID} userId
+ */
+async function checkLegallyCleared(userId) {
+  const userRecord = await admin.auth().getUser(userId);
 
-module.exports = {createUser, getUser, updateUser, searchUser};
+  if (!userRecord.emailVerified) {
+    throw new Error("User's email is not verified.");
+  }
+
+  const userData = await getUser(userId);
+
+  if (!userData.acceptedTerms) {
+    throw new Error("User has not accepted terms and conditions.");
+  }
+
+  try {
+    const bankData = await getItem(userData.bank);
+
+    if (!bankData.authorization) {
+      throw new Error("User has not accepted authorization agreement.");
+    }
+  } catch (error) {
+    throw new Error("User has not connected a bank account.");
+  }
+}
+
+
+module.exports = {
+  createUser, getUser,
+  updateUser, searchUser,
+  checkLegallyCleared,
+};
