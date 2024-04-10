@@ -1,7 +1,7 @@
 const express = require("express");
 const ItemRouter = express.Router();
 const {PlaidClient} = require("../plaid");
-const {getItem} = require(".");
+const {getItem, refreshItem} = require(".");
 
 ItemRouter.get("/:itemId", async (req, res) => {
   try {
@@ -25,6 +25,16 @@ ItemRouter.get("/:itemId", async (req, res) => {
       subtype: response.data.accounts[0].subtype,
       type: response.data.accounts[0].type,
     });
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
+});
+
+ItemRouter.post("/:itemId/refresh", async (req, res) => {
+  try {
+    const itemId = req.params.itemId;
+    await refreshItem(itemId);
+    res.status(201).send("Refresh request sent.");
   } catch (error) {
     res.status(500).send(error.message);
   }

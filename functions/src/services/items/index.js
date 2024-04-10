@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const {FieldValue} = require("firebase-admin/firestore");
+const {PlaidClient} = require("../plaid");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Items";
@@ -98,9 +99,20 @@ async function updateItemTransactionHasBeenSplitted(
   throw new Error("Transaction not in item");
 }
 
+/**
+ * Manually trigger refresh of item transactions
+ * @param {UUID} itemId
+ */
+async function refreshItem(itemId) {
+  const itemData = await getItem(itemId);
+  await PlaidClient.transactionsRefresh({
+    access_token: itemData.accessToken,
+  });
+}
+
 module.exports = {
   createItem, getItem,
   updateItemTransactions, getItemTransaction,
   updateItemTransactionHasBeenSplitted,
-  updateItem,
+  updateItem, refreshItem,
 };
