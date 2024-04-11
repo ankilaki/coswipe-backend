@@ -1,0 +1,48 @@
+name: ESLint and Firebase Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  eslint:
+    name: Run ESLint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Use Node.js
+        uses: actions/setup-node@v2
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run ESLint
+        run: eslint .
+
+  firebase-deploy:
+    name: Deploy to Firebase
+    runs-on: ubuntu-latest
+    needs: eslint
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Firebase Login
+        run: firebase login --no-interactive --ci
+        
+      - name: Load environment variables
+        run: |
+          echo "API_URL=${{ secrets.PROD_API_URL }}" > .env
+          echo "PLAID_CLIENT_ID=${{ secrets.PLAID_CLIENT_ID }}" >> .env
+          echo "PLAID_KEY=${{ secrets.PLAID_DEV_KEY }}" >> .env
+
+      - name: Firebase Deploy
+        run: firebase deploy --token "${{ secrets.FIREBASE_TOKEN }}"
