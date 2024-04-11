@@ -1,11 +1,17 @@
 const admin = require("firebase-admin");
-const {getUser, updateUser} = require("../users");
+const {
+  getUser,
+  checkLegallyCleared,
+} = require("../users");
 const {getGroup, updateGroup} = require("../groups");
 const {
   getItemTransaction,
   updateItemTransactionHasBeenSplitted,
+  getItem,
 } = require("../items");
 const {FieldValue} = require("firebase-admin/firestore");
+const {PlaidClient} = require("../plaid");
+const {createCharge} = require("../transfer");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Splits";
@@ -35,7 +41,7 @@ async function createSplit(userId, transactionId, groupId) {
 
   if (groupData.members.length < 2) {
     throw new Error("At least 2 members must be a part" +
-    " of the group to split transactions.");
+      " of the group to split transactions.");
   }
 
   const transactionData = await getItemTransaction(
@@ -49,10 +55,9 @@ async function createSplit(userId, transactionId, groupId) {
 
   if (transactionData.amount + groupData.totalCharge > groupData.limit) {
     throw new Error("Transaction cannot be split because it" +
-            " exceeds monthly limit set for group.");
+      " exceeds limit set for group.");
   }
 
-  // check if transaction has already been splitted
 
   const splitAmount = parseFloat((
     transactionData.amount / groupData.members.length
@@ -120,48 +125,37 @@ async function getSplit(splitId) {
  * @return {Array<Object>} - list of transactions that were made
  */
 async function verifyAndSplit(members, creditUserData, amount) {
-  // get all the user data
   const data = [];
   for (const memberId of members) {
+    try {
+      checkLegallyCleared(memberId);
+    } catch (error) {
+      throw new Error("One or more users has not accepted terms, " +
+        "verified their email, added a bank account, " +
+        "and/or accepted the authorization agreement",
+      );
+    }
     const userData = await getUser(memberId);
     if (userData.balance < amount) {
-      throw new Error("One or more users does not have enough to cover split.");
+      const bankData = await getItem(userData.bank);
+      const bankBalance = await PlaidClient.accountsBalanceGet({
+        access_token: bankData.accessToken,
+      });
+
+      if (bankBalance.data.accounts[0].balances.available < amount) {
+        throw new Error("One or more users does not" +
+        " have enough to cover split.");
+      }
     }
     data.push({userId: memberId, ...userData});
   }
 
   const charges = [];
   for (const userData of data) {
-    charges.push(await createCharge(userData, creditUserData, amount));
+    charges.push(await createCharge(creditUserData, userData, amount ));
   }
 
   return charges;
-}
-
-/**
- * CREATE a charge between two users
- * @param {Object} debitUserData
- * @param {Object} creditUserData
- * @param {Float} amount
- * @return {Object} - charge object
- */
-async function createCharge(debitUserData, creditUserData, amount) {
-  // deduct from balance
-  await updateUser(debitUserData.userId, {
-    balance: debitUserData.balance - amount,
-  });
-
-  await updateUser(creditUserData.userId, {
-    balance: creditUserData.balance + amount,
-  });
-
-  return {
-    debitUserId: debitUserData.userId,
-    creditUserId: creditUserData.userId,
-    transactionMethod: "balance",
-    amount,
-    timestamp: Date.now(),
-  };
 }
 
 module.exports = {createSplit, getSplit};

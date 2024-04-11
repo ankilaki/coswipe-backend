@@ -32,6 +32,7 @@ function authenticate(req, res, next) {
 
         // attach uid to body for the route to use
         req.headers.userId = decodedToken.uid;
+        req.headers.timeLoggedIn = decodedToken.auth_time;
         next();
       })
       .catch((error) => {

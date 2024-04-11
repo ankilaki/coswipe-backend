@@ -2,7 +2,6 @@ const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 const express = require("express");
 const bodyparser = require("body-parser");
-const {onRequest} = require("firebase-functions/v1/https");
 const authenticate = require("./util/authenticate");
 const {logger} = require("firebase-functions");
 
@@ -31,11 +30,16 @@ app.use("/splits", authenticate, SplitRouter);
 const {ItemRouter} = require("./services/items/ItemRouter");
 app.use("/items", authenticate, ItemRouter);
 
+const {TransferRouter} = require("./services/transfer/TransferRouter");
+app.use("/transfer", authenticate, TransferRouter);
+
 main.use("/v1", app);
 main.use(bodyparser.json());
 // main.use(bodyparser.urlencoded({extended: true}))
 
-exports.api = onRequest(main);
+exports.api = functions.runWith({
+  vpcConnector: "coswipeconnector",
+}).https.onRequest(main);
 
 const {updateGroup} = require("./services/groups");
 exports.monthlyreset = functions.pubsub.schedule("0 0 1 * *")
