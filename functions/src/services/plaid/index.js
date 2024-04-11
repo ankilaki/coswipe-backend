@@ -6,7 +6,7 @@ const configuration = new Configuration({
   baseOptions: {
     headers: {
       "PLAID-CLIENT-ID": process.env.PLAID_CLIENT_ID,
-      "PLAID-SECRET": process.env.PLAID_DEV_KEY,
+      "PLAID-SECRET": process.env.PLAID_KEY,
     },
   },
 });
