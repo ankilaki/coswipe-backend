@@ -22,7 +22,7 @@ jobs:
         run: npm install
 
       - name: Run ESLint
-        run: eslint .
+        run: npm run lint
 
   firebase-deploy:
     name: Deploy to Firebase
