@@ -1,9 +1,9 @@
-name: ESLint and Firebase Deploy
+name: Production Deployment
 
 on:
   push:
     branches:
-      - main
+      - production
 
 jobs:
   eslint:
