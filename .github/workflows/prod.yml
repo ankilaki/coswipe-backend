@@ -32,14 +32,17 @@ jobs:
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
+      - name: Install dependencies
+        run: npm install
+
       - name: Install Lint
         run: npm install eslint --save
         
       - name: Load environment variables
         run: |
-          echo "API_URL=${{ secrets.PROD_API_URL }}" > .env
-          echo "PLAID_CLIENT_ID=${{ secrets.PLAID_CLIENT_ID }}" >> .env
-          echo "PLAID_KEY=${{ secrets.PLAID_DEV_KEY }}" >> .env
+          echo "API_URL=${{ secrets.PROD_API_URL }}" > functions/.env
+          echo "PLAID_CLIENT_ID=${{ secrets.PLAID_CLIENT_ID }}" >> functions/.env
+          echo "PLAID_KEY=${{ secrets.PLAID_DEV_KEY }}" >> functions/.env
 
       - name: Firebase Deploy
         run: firebase deploy --token "${{ secrets.FIREBASE_TOKEN }}"
