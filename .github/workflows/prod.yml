@@ -1,9 +1,6 @@
 name: Production Deployment
 
-on:
-  push:
-    branches:
-      - production
+on: workflow_dispatch
 
 jobs:
   eslint:
