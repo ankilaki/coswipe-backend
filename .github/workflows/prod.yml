@@ -47,4 +47,6 @@ jobs:
           echo "PLAID_KEY=${{ secrets.PLAID_DEV_KEY }}" >> functions/.env
 
       - name: Firebase Deploy
-        run: firebase deploy --token "${{ secrets.FIREBASE_TOKEN }}"
+        run: |
+          firebase use production
+          firebase deploy --token "${{ secrets.FIREBASE_TOKEN }}"

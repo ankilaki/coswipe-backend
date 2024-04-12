@@ -1,5 +1,8 @@
 {
   "projects": {
-    "default": "coswipe-af54f"
-  }
+    "production": "coswipe-af54f",
+    "default": "coswipe-dev"
+  },
+  "targets": {},
+  "etags": {}
 }
