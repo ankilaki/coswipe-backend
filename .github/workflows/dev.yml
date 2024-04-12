@@ -47,7 +47,7 @@ jobs:
         
       - name: Load environment variables
         run: |
-          echo "API_URL=${{ secrets.PROD_API_URL }}" > functions/.env
+          echo "API_URL=${{ secrets.DEV_API_URL }}" > functions/.env
           echo "PLAID_CLIENT_ID=${{ secrets.PLAID_CLIENT_ID }}" >> functions/.env
           echo "PLAID_KEY=${{ secrets.PLAID_DEV_KEY }}" >> functions/.env
 
