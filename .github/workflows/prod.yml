@@ -48,5 +48,5 @@ jobs:
 
       - name: Firebase Deploy
         run: |
-          firebase use production
+          firebase use production --token "${{ secrets.FIREBASE_TOKEN }}"
           firebase deploy --token "${{ secrets.FIREBASE_TOKEN }}"
