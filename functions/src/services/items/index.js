@@ -54,8 +54,11 @@ async function updateItem(itemId, updates) {
  * @param {Array} newTransactions
  */
 async function updateItemTransactions(itemId, newTransactions) {
+  const itemData = await getItem(itemId);
+  const dateTimes = itemData.transactions.map((transaction) => transaction.authorized_datetime)
+  const filteredTransactions = newTransactions.filter((transaction) => !dateTimes.includes(transaction.authorized_datetime))
   await db.collection(COLLECTION_NAME).doc(itemId).set({
-    transactions: FieldValue.arrayUnion(...newTransactions),
+    transactions: FieldValue.arrayUnion(...filteredTransactions),
   }, {merge: true});
 }
 
