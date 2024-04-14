@@ -114,11 +114,11 @@ async function createCashout(userId) {
 async function createCharge(creditUserData, debitUserData, amount) {
   if (debitUserData.balance > amount) {
     await updateUser(creditUserData.userId, {
-      balance: parseFloat((FieldValue.increment(amount)).toFixed(2)),
+      balance: parseFloat((creditUserData.balance + amount).toFixed(2)),
     });
 
     await updateUser(debitUserData.userId, {
-      balance: parseFloat((FieldValue.increment(-1 * amount)).toFixed(2)),
+      balance: parseFloat((debitUserData.balance - amount).toFixed(2)),
     });
 
     return {
@@ -146,7 +146,7 @@ async function createCharge(creditUserData, debitUserData, amount) {
 
     if (transfer.response.CommandStatus == "Approved") {
       await updateUser(creditUserData.userId, {
-        balance: parseFloat((FieldValue.increment(amount)).toFixed(2)),
+        balance: parseFloat((creditUserData.balance + amount).toFixed(2)),
       });
       return {
         debitUserId: debitUserData.userId,
