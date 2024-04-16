@@ -81,6 +81,7 @@ async function createSplit(userId, transactionId, groupId) {
     charges,
     transactionData,
     timestamp: Date.now(),
+    type: "card",
   };
 
   const splitRef = await db.collection(COLLECTION_NAME).add(split);
@@ -111,6 +112,87 @@ async function getSplit(splitId) {
   } else {
     return doc.data();
   }
+}
+
+/**
+ * CREATE a cash split
+ * @param {UUID} userId
+ * @param {UUID} groupId
+ * @param {number} amount
+ * @param {string} title
+ * @return {UUID} - split Id
+ */
+async function createCashSplit(userId, groupId, amount, title) {
+  const userData = await getUser(userId);
+  const groupData = await getGroup(groupId);
+
+  if (!groupData.active) {
+    throw new Error("Group is not active.");
+  }
+
+  if (!groupData.members.includes(userId)) {
+    throw new Error("User not a member of the group.");
+  }
+
+  if (groupData.onlyAdminCharges && userId != groupData.owner) {
+    throw new Error("Only Admins can charge this group.");
+  }
+
+  if (groupData.members.length < 2) {
+    throw new Error("At least 2 members must be a part" +
+      " of the group to split transactions.");
+  }
+
+  if (amount + groupData.totalCharge > groupData.limit) {
+    throw new Error("Transaction cannot be split because it" +
+      " exceeds limit set for group.");
+  }
+
+
+  const splitAmount = parseFloat((
+    amount / groupData.members.length
+  ).toFixed(2));
+
+  groupData.members.splice(
+      groupData.members.indexOf(userId),
+      1,
+  );
+  const charges = await verifyAndSplit(
+      groupData.members,
+      {userId, ...userData},
+      splitAmount,
+  );
+
+  const currentDate = new Date();
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth() + 1;
+  const day = currentDate.getDate();
+
+  const split = {
+    charger: userId,
+    amount: amount,
+    groupId,
+    chargees: groupData.members,
+    charges,
+    transactionData: {
+      category: ["CASH"],
+      merchant_name: title,
+      name: title,
+      authorized_date: `${year}-${month < 10 ? "0" : ""}` +
+        `${month}-${day < 10 ? "0" : ""}${day}`,
+    },
+    timestamp: Date.now(),
+    type: "cash",
+  };
+
+  const splitRef = await db.collection(COLLECTION_NAME).add(split);
+
+  await updateGroup(groupId, {
+    splits: FieldValue.arrayUnion(splitRef.id),
+    totalCharge: groupData.totalCharge + amount,
+  });
+
+  return splitRef.id;
 }
 
 // UPDATE - NOT ALLOWED CURRENTLY
@@ -144,7 +226,7 @@ async function verifyAndSplit(members, creditUserData, amount) {
 
       if (bankBalance.data.accounts[0].balances.available < amount) {
         throw new Error("One or more users does not" +
-        " have enough to cover split.");
+          " have enough to cover split.");
       }
     }
     data.push({userId: memberId, ...userData});
@@ -152,10 +234,13 @@ async function verifyAndSplit(members, creditUserData, amount) {
 
   const charges = [];
   for (const userData of data) {
-    charges.push(await createCharge(creditUserData, userData, amount ));
+    charges.push(await createCharge(creditUserData, userData, amount));
   }
 
   return charges;
 }
 
-module.exports = {createSplit, getSplit};
+module.exports = {
+  createSplit, createCashSplit,
+  getSplit,
+};
