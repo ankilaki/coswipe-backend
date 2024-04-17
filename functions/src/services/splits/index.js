@@ -178,7 +178,7 @@ async function createCashSplit(userId, groupId, amount, title) {
       category: ["CASH"],
       merchant_name: title,
       name: title,
-      authorized_date: `${year}-${month < 10 ? "0" : ""}` +
+      date: `${year}-${month < 10 ? "0" : ""}` +
         `${month}-${day < 10 ? "0" : ""}${day}`,
     },
     timestamp: Date.now(),
