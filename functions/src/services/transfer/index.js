@@ -39,7 +39,7 @@ async function createTransfer(userData, direction, amount) {
     "Billing_CustomerName": `${userData.firstName} ${userData.lastName}`,
     "Billing_Address1": userData.address.address1,
     "Billing_Address2": userData.address.address2 ?
-            userData.address.address2 : null,
+      userData.address.address2 : null,
     "Billing_City": userData.address.city,
     "Billing_State": userData.address.state,
     "Billing_Zip": userData.address.zip,
@@ -55,9 +55,17 @@ async function createTransfer(userData, direction, amount) {
     formData.append(String(key), String(value));
   }
 
-  // create ach api cal'
+  // create ach api call
 
-  const response = await axios.post(TRANSFER_URL, formData);
+  const response = await axios.post(TRANSFER_URL, formData).catch(
+      async (error) => {
+        await db.collection(COLLECTION_NAME).add({
+          formData,
+          error,
+          requestData,
+        });
+      },
+  );
 
   const transfer = {
     userId: userData.userId,
