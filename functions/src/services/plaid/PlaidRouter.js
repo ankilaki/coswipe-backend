@@ -1,23 +1,11 @@
 const express = require("express");
-const {Configuration, PlaidEnvironments, PlaidApi} = require("plaid");
 const PlaidRouter = express.Router();
 const authenticate = require("../../util/authenticate");
 require("dotenv").config();
 const {createItem, getItem,
   updateItemTransactions, updateItem} = require("../items");
 const {updateUser} = require("../users");
-
-const configuration = new Configuration({
-  basePath: PlaidEnvironments.development,
-  baseOptions: {
-    headers: {
-      "PLAID-CLIENT-ID": process.env.PLAID_CLIENT_ID,
-      "PLAID-SECRET": process.env.PLAID_KEY,
-    },
-  },
-});
-
-const PlaidClient = new PlaidApi(configuration);
+const {PlaidClient} = require("./index");
 
 PlaidRouter.get("/link-token", authenticate, async (req, res) => {
   const userId = req.headers.userId;
