@@ -2,7 +2,9 @@ const {Configuration, PlaidEnvironments, PlaidApi} = require("plaid");
 require("dotenv").config();
 
 const configuration = new Configuration({
-  basePath: PlaidEnvironments.development,
+  basePath: process.env.ENV_NAME == "PRODUCTION" ?
+    PlaidEnvironments.production :
+    PlaidEnvironments.development,
   baseOptions: {
     headers: {
       "PLAID-CLIENT-ID": process.env.PLAID_CLIENT_ID,
@@ -13,4 +15,4 @@ const configuration = new Configuration({
 
 const PlaidClient = new PlaidApi(configuration);
 
-module.exports= {PlaidClient};
+module.exports = {PlaidClient};
