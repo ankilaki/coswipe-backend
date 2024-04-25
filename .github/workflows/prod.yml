@@ -44,7 +44,7 @@ jobs:
         run: |
           echo "API_URL=${{ secrets.PROD_API_URL }}" > functions/.env
           echo "PLAID_CLIENT_ID=${{ secrets.PLAID_CLIENT_ID }}" >> functions/.env
-          echo "PLAID_KEY=${{ secrets.PLAID_DEV_KEY }}" >> functions/.env
+          echo "PLAID_KEY=${{ secrets.PLAID_PROD_KEY }}" >> functions/.env
           echo "EMAIL_PASS=${{ secrets.SUPPORT_EMAIL_PASS }}" >> functions/.env
           echo "MERCHANT_ID=${{ secrets.ACHQ_MERCHANT_ID }}" >> functions/.env
           echo "GATE_ID=${{ secrets.ACHQ_GATE_ID }}" >> functions/.env

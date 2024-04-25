@@ -57,15 +57,7 @@ async function createTransfer(userData, direction, amount) {
 
   // create ach api call
 
-  const response = await axios.post(TRANSFER_URL, formData).catch(
-      async (error) => {
-        await db.collection(COLLECTION_NAME).add({
-          formData,
-          error,
-          requestData,
-        });
-      },
-  );
+  const response = await axios.post(TRANSFER_URL, formData);
 
   const transfer = {
     userId: userData.userId,
