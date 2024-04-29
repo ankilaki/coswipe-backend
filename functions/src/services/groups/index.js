@@ -185,14 +185,13 @@ async function leaveGroup(groupId, requesterId) {
   if (groupData.owner.includes(requesterId)) {
     await updateGroup(groupId, {
       members: FieldValue.arrayRemove(requesterId),
-      owner: FieldValue.arrayRemove(requesterId)
+      owner: FieldValue.arrayRemove(requesterId),
     });
   } else {
     await updateGroup(groupId, {
       members: FieldValue.arrayRemove(requesterId),
     });
   }
-  
 }
 
 /**
