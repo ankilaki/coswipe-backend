@@ -35,7 +35,7 @@ async function createSplit(userId, transactionId, groupId) {
     throw new Error("User not a member of the group.");
   }
 
-  if (groupData.onlyAdminCharges && userId != groupData.owner) {
+  if (groupData.onlyAdminCharges && !groupData.owner.includes(userId)) {
     throw new Error("Only Admins can charge this group.");
   }
 
@@ -134,7 +134,7 @@ async function createCashSplit(userId, groupId, amount, title) {
     throw new Error("User not a member of the group.");
   }
 
-  if (groupData.onlyAdminCharges && userId != groupData.owner) {
+  if (groupData.onlyAdminCharges && !groupData.owner.includes(userId)) {
     throw new Error("Only Admins can charge this group.");
   }
 

@@ -1,5 +1,6 @@
 const {createGroup, getGroup, sendGroupInvite,
-  joinGroupInvite, cancelInvite, deactivateGroup, leaveGroup} = require(".");
+  joinGroupInvite, cancelInvite, deactivateGroup, leaveGroup,
+  addAdmin} = require(".");
 const express = require("express");
 const GroupRouter = express.Router();
 
@@ -61,6 +62,19 @@ GroupRouter.post("/:groupId/join", async (req, res) => {
 
   try {
     await joinGroupInvite(userId, groupId);
+    res.status(201).send({status: "success"});
+  } catch (error) {
+    res.status(400).send(error.message);
+  }
+});
+
+GroupRouter.post("/:groupId/add-admin", async (req, res) => {
+  const userId = req.headers.userId;
+  const groupId = req.params.groupId;
+  const adminCandidateUserID = req.body.userId;
+
+  try {
+    await addAdmin(groupId, userId, adminCandidateUserID);
     res.status(201).send({status: "success"});
   } catch (error) {
     res.status(400).send(error.message);

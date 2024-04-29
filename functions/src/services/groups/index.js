@@ -17,7 +17,7 @@ const COLLECTION_NAME = "Groups";
 async function createGroup(name, owner, limit, monthly, onlyAdminCharges) {
   const group = {
     name,
-    owner,
+    owner: [owner],
     active: true, // Only active groups can be charged
     onlyAdminCharges,
     limit: Math.min(limit, 5000),
@@ -80,7 +80,7 @@ async function sendGroupInvite(recipientId, userId, groupId) {
     throw new Error("Group is not active.");
   }
 
-  if (userId != groupData.owner) {
+  if (!groupData.owner.includes(userId)) {
     throw new Error("Only Admins can invite users.");
   }
 
@@ -133,7 +133,7 @@ async function joinGroupInvite(userId, groupId) {
 async function cancelInvite(recieverId, requesterId, groupId) {
   const groupData = await getGroup(groupId);
 
-  if (requesterId != groupData.owner && recieverId != requesterId) {
+  if (!groupData.owner.includes(requesterId) && recieverId != requesterId) {
     throw new Error("Only Admins can cancel an invitation.");
   }
 
@@ -158,7 +158,7 @@ async function cancelInvite(recieverId, requesterId, groupId) {
  */
 async function deactivateGroup(groupId, requesterId) {
   const groupData = await getGroup(groupId);
-  if (requesterId != groupData.owner) {
+  if (!groupData.owner.includes(requesterId)) {
     throw new Error("Only Admins can deactivate a group");
   }
 
@@ -178,8 +178,8 @@ async function leaveGroup(groupId, requesterId) {
     throw new Error("User is not in the group");
   }
 
-  if (requesterId == groupData.owner) {
-    throw new Error("Admins cannot leave the group");
+  if (groupData.owner.includes(requesterId) && groupData.owner.length == 1) {
+    throw new Error("Sole Admin cannot leave the group");
   }
 
   await updateGroup(groupId, {
@@ -187,8 +187,30 @@ async function leaveGroup(groupId, requesterId) {
   });
 }
 
+/**
+ * Add an admin to the group
+ * @param {UUID} groupId
+ * @param {UUID} requesterId
+ * @param {UUID} userId
+ */
+async function addAdmin(groupId, requesterId, userId) {
+  const groupData = await getGroup(groupId);
+
+  if (!groupData.owner.includes(requesterId)) {
+    throw new Error("Only Admins can promote others to admin");
+  }
+
+  if (!groupData.members.includes(userId)) {
+    throw new Error("User is not a member of the group.");
+  }
+
+  await updateGroup(groupId, {
+    owner: FieldValue.arrayUnion(userId),
+  });
+}
+
 module.exports = {
   createGroup, getGroup, updateGroup,
   sendGroupInvite, joinGroupInvite, cancelInvite,
-  deactivateGroup, leaveGroup,
+  deactivateGroup, leaveGroup, addAdmin,
 };
