@@ -6,6 +6,7 @@ const {createItem, getItem,
   updateItemTransactions, updateItem} = require("../items");
 const {updateUser} = require("../users");
 const {PlaidClient} = require("./index");
+const {FieldValue} = require("firebase-admin/firestore");
 
 PlaidRouter.get("/link-token", authenticate, async (req, res) => {
   const userId = req.headers.userId;
@@ -108,7 +109,19 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
               (transaction) => transaction.amount > 0,
           ),
       );
-      await updateUser(userId, {card: itemId});
+
+      const itemReponse = await PlaidClient.accountsGet({
+        access_token: accessToken,
+      });
+
+      await updateItem(itemId, {
+        mask: itemReponse.data.accounts[0].mask,
+        name: itemReponse.data.accounts[0].name,
+        officialName: itemReponse.data.accounts[0].official_name,
+        subtype: itemReponse.data.accounts[0].subtype,
+      });
+
+      await updateUser(userId, {card: FieldValue.arrayUnion(itemId)});
     }
 
     res.status(200).send({message: "Successfully Updated"});

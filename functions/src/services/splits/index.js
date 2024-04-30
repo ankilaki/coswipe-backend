@@ -21,9 +21,10 @@ const COLLECTION_NAME = "Splits";
  * @param {UUID} userId
  * @param {UUID} transactionId
  * @param {UUID} groupId
+ * @param {UUID} cardId
  * @return {UUID} - created split Id
  */
-async function createSplit(userId, transactionId, groupId) {
+async function createSplit(userId, transactionId, groupId, cardId) {
   const userData = await getUser(userId);
   const groupData = await getGroup(groupId);
 
@@ -45,7 +46,7 @@ async function createSplit(userId, transactionId, groupId) {
   }
 
   const transactionData = await getItemTransaction(
-      userData.card,
+      cardId,
       transactionId,
   );
 
@@ -92,7 +93,7 @@ async function createSplit(userId, transactionId, groupId) {
   });
 
   await updateItemTransactionHasBeenSplitted(
-      userData.card,
+      cardId,
       transactionId,
       splitRef.id,
   );

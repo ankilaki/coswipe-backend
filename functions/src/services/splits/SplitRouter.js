@@ -16,7 +16,8 @@ SplitRouter.post("/", async (req, res) => {
       );
     } else {
       const transactionId = req.body.transactionId;
-      splitId = await createSplit(userId, transactionId, groupId);
+      const cardId = req.body.cardId;
+      splitId = await createSplit(userId, transactionId, groupId, cardId);
     }
 
     res.status(201).send({splitId});
