@@ -22,9 +22,10 @@ const COLLECTION_NAME = "Splits";
  * @param {UUID} transactionId
  * @param {UUID} groupId
  * @param {UUID} cardId
+ * @param {Array} config
  * @return {UUID} - created split Id
  */
-async function createSplit(userId, transactionId, groupId, cardId) {
+async function createSplit(userId, transactionId, groupId, cardId, config) {
   const userData = await getUser(userId);
   const groupData = await getGroup(groupId);
 
@@ -45,6 +46,11 @@ async function createSplit(userId, transactionId, groupId, cardId) {
       " of the group to split transactions.");
   }
 
+  if (config.length < 1) {
+    throw new Error("At least one members must be a part" +
+      " of the split to split transactions.");
+  }
+
   const transactionData = await getItemTransaction(
       cardId,
       transactionId,
@@ -61,14 +67,13 @@ async function createSplit(userId, transactionId, groupId, cardId) {
 
 
   const splitAmount = parseFloat((
-    transactionData.amount / groupData.members.length
+    transactionData.amount / (config.length + 1)
   ).toFixed(2));
-  groupData.members.splice(
-      groupData.members.indexOf(userId),
-      1,
-  );
+
+  const chargees = config.map((obj) => obj.userId);
+
   const charges = await verifyAndSplit(
-      groupData.members,
+      chargees,
       {userId, ...userData},
       splitAmount,
   );
@@ -78,7 +83,7 @@ async function createSplit(userId, transactionId, groupId, cardId) {
     charger: userId,
     amount: transactionData.amount,
     groupId,
-    chargees: groupData.members,
+    chargees: chargees,
     charges,
     transactionData,
     timestamp: Date.now(),
@@ -121,9 +126,10 @@ async function getSplit(splitId) {
  * @param {UUID} groupId
  * @param {number} amount
  * @param {string} title
+ * @param {Array} config
  * @return {UUID} - split Id
  */
-async function createCashSplit(userId, groupId, amount, title) {
+async function createCashSplit(userId, groupId, amount, title, config) {
   const userData = await getUser(userId);
   const groupData = await getGroup(groupId);
 
@@ -144,6 +150,11 @@ async function createCashSplit(userId, groupId, amount, title) {
       " of the group to split transactions.");
   }
 
+  if (config.length < 1) {
+    throw new Error("At least one members must be a part" +
+      " of the split to split transactions.");
+  }
+
   if (amount + groupData.totalCharge > groupData.limit) {
     throw new Error("Transaction cannot be split because it" +
       " exceeds limit set for group.");
@@ -151,15 +162,13 @@ async function createCashSplit(userId, groupId, amount, title) {
 
 
   const splitAmount = parseFloat((
-    amount / groupData.members.length
+    amount / (config.length + 1)
   ).toFixed(2));
 
-  groupData.members.splice(
-      groupData.members.indexOf(userId),
-      1,
-  );
+  const chargees = config.map((obj) => obj.userId);
+
   const charges = await verifyAndSplit(
-      groupData.members,
+      chargees,
       {userId, ...userData},
       splitAmount,
   );
@@ -173,7 +182,7 @@ async function createCashSplit(userId, groupId, amount, title) {
     charger: userId,
     amount: amount,
     groupId,
-    chargees: groupData.members,
+    chargees: chargees,
     charges,
     transactionData: {
       category: ["CASH"],

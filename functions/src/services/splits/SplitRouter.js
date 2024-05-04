@@ -8,16 +8,24 @@ SplitRouter.post("/", async (req, res) => {
   try {
     const type = req.body.type;
     const groupId = req.body.groupId;
+    const config = req.body.config;
     let splitId = "";
     if (type && type == "cash") {
       splitId = await createCashSplit(
           userId, groupId,
           req.body.amount, req.body.title,
+          config,
       );
     } else {
       const transactionId = req.body.transactionId;
       const cardId = req.body.cardId;
-      splitId = await createSplit(userId, transactionId, groupId, cardId);
+      splitId = await createSplit(
+          userId,
+          transactionId,
+          groupId,
+          cardId,
+          config,
+      );
     }
 
     res.status(201).send({splitId});
