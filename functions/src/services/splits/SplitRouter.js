@@ -13,7 +13,7 @@ SplitRouter.post("/", async (req, res) => {
       await createCashSplit(
           userId, groupId,
           req.body.amount, req.body.title,
-          config
+          config,
       );
     } else {
       const transactionId = req.body.transactionId;
@@ -23,7 +23,7 @@ SplitRouter.post("/", async (req, res) => {
           transactionId,
           groupId,
           cardId,
-          config
+          config,
       );
     }
 
