@@ -94,7 +94,9 @@ async function createSplit(userId, transactionId, groupId, cardId, config) {
 
   await updateGroup(groupId, {
     splits: FieldValue.arrayUnion(splitRef.id),
-    totalCharge: FieldValue.increment(parseFloat(transactionData.amount.toFixed(2))),
+    totalCharge: FieldValue.increment(
+        parseFloat(transactionData.amount.toFixed(2)),
+    ),
   });
 
   await updateItemTransactionHasBeenSplitted(
