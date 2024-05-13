@@ -2,7 +2,7 @@ const axios = require("axios").default;
 const {getUser, updateUser} = require("../users");
 const admin = require("firebase-admin");
 const {getItem} = require("../items");
-const { FieldValue } = require("firebase-admin/firestore");
+const {FieldValue} = require("firebase-admin/firestore");
 require("dotenv").config();
 const db = admin.firestore();
 // const sdk = require("api")("@achq/v1.0#8m2n791al4j8al1f");
