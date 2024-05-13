@@ -2,6 +2,7 @@ const axios = require("axios").default;
 const {getUser, updateUser} = require("../users");
 const admin = require("firebase-admin");
 const {getItem} = require("../items");
+const { FieldValue } = require("firebase-admin/firestore");
 require("dotenv").config();
 const db = admin.firestore();
 // const sdk = require("api")("@achq/v1.0#8m2n791al4j8al1f");
@@ -111,13 +112,13 @@ async function createCashout(userId) {
  * @return {object} - object for split details
  */
 async function createCharge(creditUserData, debitUserData, amount) {
-  if (debitUserData.balance > amount) {
+  if (debitUserData.balance >= amount) {
     await updateUser(creditUserData.userId, {
-      balance: parseFloat((creditUserData.balance + amount).toFixed(2)),
+      balance: FieldValue.increment(parseFloat(amount.toFixed(2))),
     });
 
     await updateUser(debitUserData.userId, {
-      balance: parseFloat((debitUserData.balance - amount).toFixed(2)),
+      balance: FieldValue.increment(parseFloat((-1 * amount).toFixed(2))),
     });
 
     return {
@@ -145,7 +146,7 @@ async function createCharge(creditUserData, debitUserData, amount) {
 
     if (transfer.response.CommandStatus == "Approved") {
       await updateUser(creditUserData.userId, {
-        balance: parseFloat((creditUserData.balance + amount).toFixed(2)),
+        balance: FieldValue.increment(parseFloat(amount.toFixed(2))),
       });
       return {
         debitUserId: debitUserData.userId,
