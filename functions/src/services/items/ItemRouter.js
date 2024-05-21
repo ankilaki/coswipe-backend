@@ -1,7 +1,7 @@
 const express = require("express");
 const ItemRouter = express.Router();
 const {PlaidClient} = require("../plaid");
-const {getItem, refreshItem} = require(".");
+const {getItem, refreshItem, updateItem} = require(".");
 
 ItemRouter.get("/:itemId", async (req, res) => {
   try {
@@ -25,6 +25,25 @@ ItemRouter.get("/:itemId", async (req, res) => {
       subtype: response.data.accounts[0].subtype,
       type: response.data.accounts[0].type,
     });
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
+});
+
+ItemRouter.post("/:itemId/update-metadata", async (req, res) => {
+  try {
+    const userId = req.headers.userId;
+    const itemId = req.params.itemId;
+    const itemData = await getItem(itemId);
+
+    if (itemData.userId != userId) {
+      res.status(401).send("User not authorized to access item");
+    }
+
+    await updateItem(itemId, {
+      metadata: req.body.metadata,
+    });
+    res.status(201).send("Success");
   } catch (error) {
     res.status(500).send(error.message);
   }
