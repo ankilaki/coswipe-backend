@@ -23,7 +23,7 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
           client_name: "CoSwipe",
           country_codes: ["US"],
           products: ["transactions"],
-          required_if_supported: ["auth"],
+          required_if_supported_products: ["auth"],
           language: "en",
           redirect_uri: "https://coswipe.net",
           webhook: process.env.API_URL + "/plaid/webhook",
