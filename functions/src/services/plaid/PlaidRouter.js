@@ -102,7 +102,8 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
       await createItem(itemId, userId, type, accessToken, []);
       await updateItem(itemId, {
         processorToken: processorTokenResponse.data.processor_token,
-        metadata: req.body.metadata,
+        accounts: req.body.metadata.accounts,
+        institution: req.body.metadata.institution,
       });
       await updateUser(userId, {bank: itemId});
     } else {

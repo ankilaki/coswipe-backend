@@ -1,7 +1,7 @@
 const express = require("express");
 const ItemRouter = express.Router();
 const {PlaidClient} = require("../plaid");
-const {getItem, refreshItem, updateItem} = require(".");
+const {getItem, refreshItem, updateItem, updateItemTransactions} = require(".");
 
 ItemRouter.get("/:itemId", async (req, res) => {
   try {
@@ -40,8 +40,17 @@ ItemRouter.post("/:itemId/update-metadata", async (req, res) => {
       res.status(401).send("User not authorized to access item");
     }
 
+    const transactionsResponse = await PlaidClient.transactionsSync({
+      access_token: itemData.accessToken,
+    });
+    await updateItemTransactions(itemId,
+        transactionsResponse.data.added.filter(
+            (transaction) => transaction.amount > 0,
+        ));
+
     await updateItem(itemId, {
-      metadata: req.body.metadata,
+      accounts: req.body.metadata.accounts,
+      institution: req.body.metadata.institution,
     });
     res.status(201).send("Success");
   } catch (error) {
