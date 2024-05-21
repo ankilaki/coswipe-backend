@@ -22,7 +22,8 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
           },
           client_name: "CoSwipe",
           country_codes: ["US"],
-          products: ["auth"],
+          products: ["transactions"],
+          required_if_supported: ["auth"],
           language: "en",
           redirect_uri: "https://coswipe.net",
           webhook: process.env.API_URL + "/plaid/webhook",
@@ -30,6 +31,9 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
             depository: {
               account_subtypes: ["checking"],
             },
+          },
+          transactions: {
+            days_requested: 30,
           },
         };
         break;
@@ -40,14 +44,10 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
           },
           client_name: "CoSwipe",
           country_codes: ["US"],
-          products: ["transactions"],
           language: "en",
           redirect_uri: "https://coswipe.net",
           webhook: process.env.API_URL + "/plaid/webhook",
           account_filters: {
-            // depository: {
-            //   account_subtypes: ["checking"],
-            // },
             credit: {
               account_subtypes: ["credit card"],
             },
@@ -56,6 +56,10 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
           transactions: {
             days_requested: 30,
           },
+          update: {
+            account_selection_enabled: true,
+          },
+          access_token: req.query.accessToken,
         };
         break;
       default:
