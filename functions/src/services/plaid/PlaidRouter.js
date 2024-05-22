@@ -51,7 +51,9 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
             credit: {
               account_subtypes: ["credit card"],
             },
-
+            depository: {
+              account_subtypes: ["checking"],
+            },
           },
           transactions: {
             days_requested: 30,
@@ -98,8 +100,14 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
         account_id: accountsResponse.data.accounts[0].account_id,
         processor: "achq",
       });
+      const transactionsResponse = await PlaidClient.transactionsSync({
+        access_token: accessToken,
+      });
 
-      await createItem(itemId, userId, type, accessToken, []);
+      await createItem(itemId, userId, type, accessToken,
+          transactionsResponse.data.added.filter(
+              (transaction) => transaction.amount > 0,
+          ));
       await updateItem(itemId, {
         processorToken: processorTokenResponse.data.processor_token,
         accounts: req.body.metadata.accounts,
