@@ -103,6 +103,10 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
       const transactionsResponse = await PlaidClient.transactionsSync({
         access_token: accessToken,
       });
+      const institutionResponse = await PlaidClient.institutionsGetById({
+        institution_id: accountsResponse.data.item.institution_id,
+        country_codes: ["US"],
+      });
 
       await createItem(itemId, userId, type, accessToken,
           transactionsResponse.data.added.filter(
@@ -110,8 +114,14 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
           ));
       await updateItem(itemId, {
         processorToken: processorTokenResponse.data.processor_token,
-        accounts: req.body.metadata.accounts,
-        institution: req.body.metadata.institution,
+        accounts: accountsResponse.data.accounts,
+        institution: {
+          name: institutionResponse.data.institution.name,
+          url: institutionResponse.data.institution.url,
+          primaryColor: institutionResponse.data.institution.primary_color,
+          logo: institutionResponse.data.institution.logo,
+          id: institutionResponse.data.institution.institution_id,
+        },
       });
       await updateUser(userId, {bank: itemId});
     } else {

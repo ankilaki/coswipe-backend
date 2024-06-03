@@ -30,7 +30,7 @@ ItemRouter.get("/:itemId", async (req, res) => {
   }
 });
 
-ItemRouter.post("/:itemId/update-metadata", async (req, res) => {
+ItemRouter.post("/:itemId/initialize-card", async (req, res) => {
   try {
     const userId = req.headers.userId;
     const itemId = req.params.itemId;
@@ -43,14 +43,16 @@ ItemRouter.post("/:itemId/update-metadata", async (req, res) => {
     const transactionsResponse = await PlaidClient.transactionsSync({
       access_token: itemData.accessToken,
     });
+    const accountsResponse = await PlaidClient.accountsGet({
+      access_token: itemData.accessToken,
+    });
     await updateItemTransactions(itemId,
         transactionsResponse.data.added.filter(
             (transaction) => transaction.amount > 0,
         ));
 
     await updateItem(itemId, {
-      accounts: req.body.metadata.accounts,
-      institution: req.body.metadata.institution,
+      accounts: accountsResponse.data.accounts,
     });
     res.status(201).send("Success");
   } catch (error) {
