@@ -112,15 +112,16 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
           transactionsResponse.data.added.filter(
               (transaction) => transaction.amount > 0,
           ));
+      const insData = institutionResponse.data.institution;
       await updateItem(itemId, {
         processorToken: processorTokenResponse.data.processor_token,
         accounts: accountsResponse.data.accounts,
         institution: {
-          name: institutionResponse.data.institution.name,
-          url: institutionResponse.data.institution.url ?? null,
-          primaryColor: institutionResponse.data.institution.primary_color ?? null,
-          logo: institutionResponse.data.institution.logo ?? null,
-          id: institutionResponse.data.institution.institution_id,
+          name: insData.name,
+          id: insData.institution_id,
+          url: insData.url ? insData.url : null,
+          primaryColor: insData.primary_color ? insData.primary_color : null,
+          logo: insData.logo ? insData.logo : null,
         },
       });
       await updateUser(userId, {bank: itemId});
