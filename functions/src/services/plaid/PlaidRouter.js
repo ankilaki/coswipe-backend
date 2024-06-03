@@ -117,9 +117,9 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
         accounts: accountsResponse.data.accounts,
         institution: {
           name: institutionResponse.data.institution.name,
-          url: institutionResponse.data.institution.url,
-          primaryColor: institutionResponse.data.institution.primary_color,
-          logo: institutionResponse.data.institution.logo,
+          url: institutionResponse.data.institution.url ?? null,
+          primaryColor: institutionResponse.data.institution.primary_color ?? null,
+          logo: institutionResponse.data.institution.logo ?? null,
           id: institutionResponse.data.institution.institution_id,
         },
       });
