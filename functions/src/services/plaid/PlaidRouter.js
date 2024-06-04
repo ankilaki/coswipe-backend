@@ -38,31 +38,56 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
         };
         break;
       case "card":
-        request = {
-          user: {
-            client_user_id: userId,
-          },
-          client_name: "CoSwipe",
-          country_codes: ["US"],
-          language: "en",
-          redirect_uri: "https://coswipe.net",
-          webhook: process.env.API_URL + "/plaid/webhook",
-          account_filters: {
-            credit: {
-              account_subtypes: ["credit card"],
+        if (req.query.accessToken) {
+          request = {
+            user: {
+              client_user_id: userId,
             },
-            depository: {
-              account_subtypes: ["checking"],
+            client_name: "CoSwipe",
+            country_codes: ["US"],
+            language: "en",
+            redirect_uri: "https://coswipe.net",
+            webhook: process.env.API_URL + "/plaid/webhook",
+            account_filters: {
+              credit: {
+                account_subtypes: ["credit card"],
+              },
+              depository: {
+                account_subtypes: ["checking"],
+              },
             },
-          },
-          transactions: {
-            days_requested: 30,
-          },
-          update: {
-            account_selection_enabled: true,
-          },
-          access_token: req.query.accessToken,
-        };
+            transactions: {
+              days_requested: 30,
+            },
+            update: {
+              account_selection_enabled: true,
+            },
+            access_token: req.query.accessToken,
+          };
+        } else {
+          request = {
+            user: {
+              client_user_id: userId,
+            },
+            client_name: "CoSwipe",
+            country_codes: ["US"],
+            language: "en",
+            redirect_uri: "https://coswipe.net",
+            webhook: process.env.API_URL + "/plaid/webhook",
+            account_filters: {
+              credit: {
+                account_subtypes: ["credit card"],
+              },
+              depository: {
+                account_subtypes: ["checking"],
+              },
+            },
+            transactions: {
+              days_requested: 30,
+            },
+          };
+        }
+
         break;
       default:
         throw new Error("Specified type not available");
@@ -135,15 +160,25 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
           ),
       );
 
-      const itemReponse = await PlaidClient.accountsGet({
+      const accountsResponse = await PlaidClient.accountsGet({
         access_token: accessToken,
       });
 
+      const institutionResponse = await PlaidClient.institutionsGetById({
+        institution_id: accountsResponse.data.item.institution_id,
+        country_codes: ["US"],
+      });
+
+      const insData = institutionResponse.data.institution;
       await updateItem(itemId, {
-        mask: itemReponse.data.accounts[0].mask,
-        name: itemReponse.data.accounts[0].name,
-        officialName: itemReponse.data.accounts[0].official_name,
-        subtype: itemReponse.data.accounts[0].subtype,
+        accounts: accountsResponse.data.accounts,
+        institution: {
+          name: insData.name,
+          id: insData.institution_id,
+          url: insData.url ? insData.url : null,
+          primaryColor: insData.primary_color ? insData.primary_color : null,
+          logo: insData.logo ? insData.logo : null,
+        },
       });
 
       await updateUser(userId, {card: FieldValue.arrayUnion(itemId)});
