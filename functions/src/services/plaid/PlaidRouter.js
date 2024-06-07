@@ -74,6 +74,7 @@ PlaidRouter.get("/link-token", authenticate, async (req, res) => {
             language: "en",
             redirect_uri: "https://coswipe.net",
             webhook: process.env.API_URL + "/plaid/webhook",
+            products: ["transactions"],
             account_filters: {
               credit: {
                 account_subtypes: ["credit card"],
