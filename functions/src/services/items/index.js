@@ -61,9 +61,12 @@ async function updateItemTransactions(itemId, newTransactions) {
   const filteredTransactions = newTransactions.filter(
       (transaction) => !dateTimes.includes(transaction.authorized_datetime),
   );
-  await db.collection(COLLECTION_NAME).doc(itemId).set({
-    transactions: FieldValue.arrayUnion(...filteredTransactions),
-  }, {merge: true});
+
+  if (filteredTransactions.length > 0) {
+    await db.collection(COLLECTION_NAME).doc(itemId).set({
+      transactions: FieldValue.arrayUnion(...filteredTransactions),
+    }, {merge: true});
+  }
 }
 
 // DELETE: TODO
