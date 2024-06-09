@@ -59,7 +59,11 @@ async function updateItemTransactions(itemId, newTransactions) {
       (transaction) => transaction.authorized_datetime,
   );
   const filteredTransactions = newTransactions.filter(
-      (transaction) => !dateTimes.includes(transaction.authorized_datetime),
+      (transaction) => {
+        return !dateTimes.includes(transaction.authorized_datetime) &&
+          !transaction.category.includes("Payment") &&
+          !transaction.category.includes("Transfer");
+      },
   );
 
   if (filteredTransactions.length > 0) {
