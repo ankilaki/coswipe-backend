@@ -4,11 +4,9 @@ const express = require("express");
 const bodyparser = require("body-parser");
 const authenticate = require("./util/authenticate");
 const {logger} = require("firebase-functions");
-const {getAnalytics} = require("firebase/analytics");
 
 
-const firebaseApp = admin.initializeApp(functions.config().firebase);
-getAnalytics(firebaseApp);
+admin.initializeApp(functions.config().firebase);
 const db = admin.firestore();
 
 const app = express();
