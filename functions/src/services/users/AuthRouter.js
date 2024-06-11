@@ -5,6 +5,8 @@ const {getItem, updateItem} = require("../items");
 const {PlaidClient} = require("../plaid");
 const {sendMail} = require("../../util/mail");
 const {generateAuthorizationConfirmationHTML} = require("../../util/legal");
+const {getAnalytics, logEvent} = require("firebase/analytics");
+const analytics = getAnalytics();
 const AuthRouter = express.Router();
 
 
@@ -18,6 +20,11 @@ AuthRouter.post("/signup", async (req, res) => {
         req.body.password,
         req.body.address,
     );
+
+    logEvent(analytics, "sign_up", {
+      method: "App",
+    });
+
     res.status(201).send({userId});
   } catch (error) {
     res.status(400).send(error.message);
