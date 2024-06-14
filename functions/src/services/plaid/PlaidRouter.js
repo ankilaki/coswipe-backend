@@ -136,7 +136,9 @@ PlaidRouter.post("/exchange-token", authenticate, async (req, res) => {
 
       await createItem(itemId, userId, type, accessToken,
           transactionsResponse.data.added.filter(
-              (transaction) => transaction.amount > 0,
+              (transaction) => transaction.amount > 0 &&
+              !transaction.category.includes("Payment") &&
+              !transaction.category.includes("Transfer"),
           ));
       const insData = institutionResponse.data.institution;
       await updateItem(itemId, {
