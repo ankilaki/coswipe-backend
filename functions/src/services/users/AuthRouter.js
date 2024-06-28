@@ -98,4 +98,18 @@ AuthRouter.post("/authorize", authenticate, async (req, res) => {
   }
 });
 
+AuthRouter.post("/set-push-token", authenticate, async (req, res) => {
+  const userId = req.headers.userId;
+
+  try {
+    const token = req.body.pushToken;
+    await updateUser(userId, {
+      pushToken: token,
+    });
+    res.status(201).send("Success!");
+  } catch (error) {
+    res.status(500).send("Could not set Push Token for User.");
+  }
+});
+
 module.exports = {AuthRouter};
