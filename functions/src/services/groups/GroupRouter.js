@@ -2,6 +2,8 @@ const {createGroup, getGroup, sendGroupInvite,
   joinGroupInvite, cancelInvite, deactivateGroup, leaveGroup,
   addAdmin} = require(".");
 const express = require("express");
+const {getUser} = require("../users");
+const {sendNotifications} = require("../../util/notifications");
 const GroupRouter = express.Router();
 
 GroupRouter.post("/", async (req, res) => {
@@ -46,9 +48,24 @@ GroupRouter.post("/:groupId/invite", async (req, res) => {
   const groupId = req.params.groupId;
 
   try {
+    const requesterData = await getUser(userId);
+    const groupData = await getGroup(groupId);
+    const tokens = [];
     for (const user of req.body.invited) {
+      const data = await getUser(user);
       await sendGroupInvite(user, userId, groupId);
+      if (data.pushToken) {
+        tokens.push(data.pushToken);
+      }
     }
+
+    await sendNotifications(
+        "You've been Invited!",
+        `${requesterData.firstName} ${requesterData.lastName} ` +
+      `has invited you to join ${groupData.name}`,
+        "/groups",
+        tokens,
+    );
 
     res.status(201).send({status: "success"});
   } catch (error) {
