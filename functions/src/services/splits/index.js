@@ -12,6 +12,7 @@ const {
 const {FieldValue} = require("firebase-admin/firestore");
 const {PlaidClient} = require("../plaid");
 const {createCharge} = require("../transfer");
+const {sendNotifications} = require("../../util/notifications");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Splits";
@@ -104,6 +105,14 @@ async function createSplit(userId, transactionId, groupId, cardId, config) {
       transactionId,
       splitRef.id,
   );
+
+  await generateNotifications(
+      charges,
+      groupData.name,
+    transactionData.merchant_name ? transactionData.merchant_name :
+     transactionData.name,
+  );
+
   return splitRef.id;
 }
 
@@ -204,6 +213,12 @@ async function createCashSplit(userId, groupId, amount, title, config) {
     totalCharge: FieldValue.increment(parseFloat(amount.toFixed(2))),
   });
 
+  await generateNotifications(
+      charges,
+      groupData.name,
+      title,
+  );
+
   return splitRef.id;
 }
 
@@ -250,6 +265,30 @@ async function verifyAndSplit(members, creditUserData, amount) {
   }
 
   return charges;
+}
+
+/**
+ * Generates Notifications given a list of charges
+ * @param {Array<Charges>} charges
+ * @param {string} groupName
+ * @param {string} transactionName
+ */
+async function generateNotifications(charges, groupName, transactionName) {
+  const messages = [];
+  const creditUserData = await getUser(charges[0].creditUserId);
+  for (const charge of charges) {
+    const debitUserData = await getUser(charge.debitUserId);
+    if (debitUserData.pushToken) {
+      messages.push({
+        pushToken: debitUserData.pushToken,
+        title: groupName,
+        body: creditUserData.firstName + " " +
+        creditUserData.lastName +
+        ` has charged you $${charge.amount} for ${transactionName}`,
+      });
+    }
+  }
+  await sendNotifications(messages);
 }
 
 module.exports = {

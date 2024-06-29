@@ -4,14 +4,12 @@ const expo = new Expo();
 
 /**
  * Util Function to send Push Notifications
- * @param {string} title
- * @param {string} body
- * @param {string} path
- * @param {Array<string>} pushTokens
+ * @param {Array<Messages>} configMessages
  */
-async function sendNotifications(title, body, path, pushTokens) {
+async function sendNotifications(configMessages) {
   const messages = [];
-  for (const pushToken of pushTokens) {
+  for (const data of configMessages) {
+    const pushToken = data.pushToken;
     // Each push token looks like ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
 
     // Check that all your push tokens appear to be valid Expo push tokens
@@ -23,11 +21,11 @@ async function sendNotifications(title, body, path, pushTokens) {
 
     // Construct a message (see https://docs.expo.io/push-notifications/sending-notifications/)
     messages.push({
-      to: pushToken,
+      to: data.pushToken,
       sound: "default",
-      body,
-      title,
-      data: {path},
+      body: data.body,
+      title: data.title,
+      data: {path: data.path},
     });
   }
 

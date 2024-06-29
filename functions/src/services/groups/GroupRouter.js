@@ -50,22 +50,22 @@ GroupRouter.post("/:groupId/invite", async (req, res) => {
   try {
     const requesterData = await getUser(userId);
     const groupData = await getGroup(groupId);
-    const tokens = [];
+    const messages = [];
     for (const user of req.body.invited) {
       const data = await getUser(user);
       await sendGroupInvite(user, userId, groupId);
       if (data.pushToken) {
-        tokens.push(data.pushToken);
+        messages.push({
+          pushToken: data.pushToken,
+          title: "You've been Invited!",
+          body: `${requesterData.firstName} ${requesterData.lastName} ` +
+            `has invited you to join ${groupData.name}`,
+          path: "/groups",
+        });
       }
     }
 
-    await sendNotifications(
-        "You've been Invited!",
-        `${requesterData.firstName} ${requesterData.lastName} ` +
-      `has invited you to join ${groupData.name}`,
-        "/groups",
-        tokens,
-    );
+    await sendNotifications(messages);
 
     res.status(201).send({status: "success"});
   } catch (error) {
