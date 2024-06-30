@@ -251,7 +251,22 @@ async function verifyAndSplit(members, creditUserData, amount) {
         access_token: bankData.accessToken,
       });
 
-      if (bankBalance.data.accounts[0].balances.available < amount) {
+      const accounts = bankBalance.data.accounts;
+      let depositoryAccount = null;
+      for (const account of accounts) {
+        if (account.type == "depository") {
+          depositoryAccount = account;
+        }
+      }
+
+      if (!depositoryAccount) {
+        throw new Error(
+            "One or more users does not have a bank account connected.",
+        );
+      }
+
+
+      if (depositoryAccount.balances.available < amount) {
         throw new Error("One or more users does not" +
           " have enough to cover split.");
       }
