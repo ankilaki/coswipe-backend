@@ -162,4 +162,52 @@ async function createCharge(creditUserData, debitUserData, amount) {
   }
 }
 
-module.exports = {createCashout, createCharge};
+/**
+ * Deducts a specific user for a given amount. Used in Undo
+ * @param {Object} debitUserData
+ * @param {number} amount
+ * @return {Object} charge object
+ */
+async function createDeduction(debitUserData, amount) {
+  if (debitUserData.balance >= amount) {
+    await updateUser(debitUserData.userId, {
+      balance: FieldValue.increment(parseFloat((-1 * amount).toFixed(2))),
+    });
+
+    return {
+      debitUserId: debitUserData.userId,
+      transactionMethod: "balance",
+      amount,
+      timestamp: Date.now(),
+    };
+  } else {
+    const transfer = await createTransfer(
+        debitUserData,
+        "FromCustomer",
+        amount,
+    );
+
+    const transferRef = await db.collection(COLLECTION_NAME).add({
+      debitUserId: debitUserData.userId,
+      amount,
+      response: transfer.response,
+      timestamp: transfer.timestamp,
+      type: "charge",
+      undo: true,
+    });
+
+    if (transfer.response.CommandStatus == "Approved") {
+      return {
+        debitUserId: debitUserData.userId,
+        transactionMethod: "ach",
+        transferId: transferRef.id,
+        amount,
+        timestamp: Date.now(),
+      };
+    } else {
+      throw new Error("Transfer was declined.");
+    }
+  }
+}
+
+module.exports = {createCashout, createCharge, createDeduction};

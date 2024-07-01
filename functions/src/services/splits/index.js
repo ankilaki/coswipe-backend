@@ -2,16 +2,18 @@ const admin = require("firebase-admin");
 const {
   getUser,
   checkLegallyCleared,
+  updateUser,
 } = require("../users");
 const {getGroup, updateGroup} = require("../groups");
 const {
   getItemTransaction,
   updateItemTransactionHasBeenSplitted,
   getItem,
+  updateItemTransactionHasBeenUndone,
 } = require("../items");
 const {FieldValue} = require("firebase-admin/firestore");
 const {PlaidClient} = require("../plaid");
-const {createCharge} = require("../transfer");
+const {createCharge, createDeduction} = require("../transfer");
 const {sendNotifications} = require("../../util/notifications");
 const db = admin.firestore();
 
@@ -110,7 +112,8 @@ async function createSplit(userId, transactionId, groupId, cardId, config) {
       charges,
       groupData.name,
     transactionData.merchant_name ? transactionData.merchant_name :
-     transactionData.name,
+      transactionData.name,
+    splitRef.id,
   );
 
   return splitRef.id;
@@ -130,6 +133,19 @@ async function getSplit(splitId) {
     return doc.data();
   }
 }
+
+/**
+ * UPDATE a split
+ * @param {UUID} splitId
+ * @param {Object} updates
+ */
+async function updateSplit(splitId, updates) {
+  await db.collection(COLLECTION_NAME).doc(splitId).set(
+      updates,
+      {merge: true},
+  );
+}
+
 
 /**
  * CREATE a cash split
@@ -217,6 +233,7 @@ async function createCashSplit(userId, groupId, amount, title, config) {
       charges,
       groupData.name,
       title,
+      splitRef.id,
   );
 
   return splitRef.id;
@@ -287,8 +304,12 @@ async function verifyAndSplit(members, creditUserData, amount) {
  * @param {Array<Charges>} charges
  * @param {string} groupName
  * @param {string} transactionName
+ * @param {UUID} splitId
  */
-async function generateNotifications(charges, groupName, transactionName) {
+async function generateNotifications(
+    charges, groupName,
+    transactionName, splitId,
+) {
   const messages = [];
   const creditUserData = await getUser(charges[0].creditUserId);
   for (const charge of charges) {
@@ -298,15 +319,119 @@ async function generateNotifications(charges, groupName, transactionName) {
         pushToken: debitUserData.pushToken,
         title: groupName,
         body: creditUserData.firstName + " " +
-        creditUserData.lastName +
-        ` has charged you $${charge.amount} for ${transactionName}`,
+          creditUserData.lastName +
+          ` has charged you $${charge.amount} for ${transactionName}`,
+        data: {
+          path: `/splits/${splitId}`,
+        },
       });
     }
   }
   await sendNotifications(messages);
 }
 
+/**
+ * UNDO a give split
+ * @param {UUID} userId
+ * @param {UUID} splitId
+ */
+async function undoSplit(userId, splitId) {
+  const splitData = await getSplit(splitId);
+  const userData = await getUser(userId);
+  const groupData = await getGroup(splitData.groupId);
+
+  const now = new Date();
+  const past48Hours = new Date(now.getTime() - (48 * 60 * 60 * 1000));
+  const givenDate = new Date(splitData.timestamp);
+  const within48hours = givenDate >= past48Hours && givenDate <= now;
+
+  if (!(userId == splitData.charger ||
+    (splitData.chargees.includes(userId) && within48hours) ||
+    (groupData.active && groupData.owner.includes(userId))
+  )) {
+    throw new Error("User is not allowed to undo the provided split");
+  }
+
+  // check that charger has enough funds to undo split
+  const chargerData = userId == splitData.charger ? userData :
+  await getUser(splitData.charger);
+  const undoAmount = splitData.charges.reduce(
+      (sum, charge) => sum + charge.amount,
+      0,
+  );
+
+  try {
+    checkLegallyCleared(splitData.charger);
+  } catch (error) {
+    throw new Error("Charger has not accepted terms, " +
+      "verified their email, added a bank account, " +
+      "and/or accepted the authorization agreement",
+    );
+  }
+
+  if (chargerData.balance < undoAmount) {
+    const bankData = await getItem(chargerData.bank);
+    const bankBalance = await PlaidClient.accountsBalanceGet({
+      access_token: bankData.accessToken,
+    });
+
+    const accounts = bankBalance.data.accounts;
+    let depositoryAccount = null;
+    for (const account of accounts) {
+      if (account.type == "depository") {
+        depositoryAccount = account;
+      }
+    }
+
+    if (!depositoryAccount) {
+      throw new Error(
+          "One or more users does not have a bank account connected.",
+      );
+    }
+
+
+    if (depositoryAccount.balances.available < undoAmount) {
+      throw new Error("One or more users does not" +
+        " have enough to cover split.");
+    }
+  }
+
+  // deduct from charger and reimburse chargees
+  // according to charges object to their balance
+  const undoCharge = await createDeduction(chargerData, undoAmount);
+  for (const charge of splitData.charges) {
+    await updateUser(charge.creditUserId, {
+      balance: FieldValue.increment(parseFloat(charge.amount.toFixed(2))),
+    });
+  }
+
+  // update transactiondata if there is to remove split id
+  if (splitData.type == "card") {
+    await updateItemTransactionHasBeenUndone(
+        splitData.charger,
+        splitData.transactionData.transaction_id,
+        splitId,
+    );
+  }
+
+  // update split object to indicate that split has been undone
+  await updateSplit(splitId, {
+    undo: {
+      userId: userId,
+      timestamp: Date.now(),
+      charge: undoCharge,
+    },
+  });
+
+  // decrease total charge on the group
+  await updateGroup(splitData.groupId, {
+    totalCharge: FieldValue.increment(
+        parseFloat((-1 * splitData.amount).toFixed(2)),
+    ),
+  });
+}
+
 module.exports = {
   createSplit, createCashSplit,
-  getSplit,
+  getSplit, undoSplit,
 };

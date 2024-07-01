@@ -1,6 +1,7 @@
 const admin = require("firebase-admin");
 const {FieldValue} = require("firebase-admin/firestore");
 const {PlaidClient} = require("../plaid");
+const {getUser} = require("../users");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Items";
@@ -114,6 +115,36 @@ async function updateItemTransactionHasBeenSplitted(
 }
 
 /**
+ * Remove indication that transaction has already been split
+ * @param {UUID} userId
+ * @param {UUID} transactionId
+ * @param {UUID} splitId
+ */
+async function updateItemTransactionHasBeenUndone(
+    userId, transactionId, splitId,
+) {
+  const userData = await getUser(userId);
+  let testItem = userData.bank;
+
+  while (testItem) {
+    const itemData = await getItem(testItem);
+    for (const transaction of itemData.transactions) {
+      if (transaction.transaction_id == transactionId &&
+        transaction.splitId == splitId
+      ) {
+        transaction.splitId = null;
+        await db.collection(COLLECTION_NAME).doc(testItem).set({
+          transactions: itemData.transactions,
+        }, {merge: true});
+        break;
+      }
+    }
+    testItem = userData.card.pop();
+  }
+  throw new Error("Transaction not in user's items");
+}
+
+/**
  * Manually trigger refresh of item transactions
  * @param {UUID} itemId
  */
@@ -129,4 +160,5 @@ module.exports = {
   updateItemTransactions, getItemTransaction,
   updateItemTransactionHasBeenSplitted,
   updateItem, refreshItem,
+  updateItemTransactionHasBeenUndone,
 };

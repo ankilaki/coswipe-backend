@@ -1,5 +1,5 @@
 const express = require("express");
-const {createSplit, createCashSplit} = require(".");
+const {createSplit, createCashSplit, undoSplit} = require(".");
 const SplitRouter = express.Router();
 
 SplitRouter.post("/", async (req, res) => {
@@ -27,6 +27,18 @@ SplitRouter.post("/", async (req, res) => {
       );
     }
 
+    res.status(201).send("Success");
+  } catch (error) {
+    res.status(500).send(error.message);
+  }
+});
+
+SplitRouter.post("/:splitId/undo", async (req, res) => {
+  const userId = req.headers.userId;
+  const splitId = req.params.splitId;
+
+  try {
+    await undoSplit(userId, splitId);
     res.status(201).send("Success");
   } catch (error) {
     res.status(500).send(error.message);
