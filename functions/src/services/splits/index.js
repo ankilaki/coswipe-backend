@@ -443,6 +443,31 @@ async function undoSplit(userId, splitId) {
       ),
     });
   }
+
+  // Send Notifications
+  let receivers = splitData.chargees;
+  receivers.push(splitData.charger);
+  receivers = receivers.filter((id) => id !== userId);
+  const messages = [];
+  for (const receiver of receivers) {
+    const receiverData = await getUser(receiver);
+    if (receiverData.pushToken) {
+      messages.push({
+        pushToken: receiverData.pushToken,
+        title: groupData.groupName,
+        body: userData.firstName + " " +
+          userData.lastName +
+          ` has undone a split for ${
+            splitData.transactionData.merchant_name ?
+            splitData.transactionData.merchant_name :
+            splitData.transactionData.name}`,
+        data: {
+          path: `/splits/${splitId}`,
+        },
+      });
+    }
+  }
+  await sendNotifications(messages);
 }
 
 module.exports = {
