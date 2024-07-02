@@ -254,7 +254,7 @@ async function verifyAndSplit(members, creditUserData, amount) {
   const data = [];
   for (const memberId of members) {
     try {
-      checkLegallyCleared(memberId);
+      await checkLegallyCleared(memberId);
     } catch (error) {
       throw new Error("One or more users has not accepted terms, " +
         "verified their email, added a bank account, " +
@@ -345,6 +345,10 @@ async function undoSplit(userId, splitId) {
   const givenDate = new Date(splitData.timestamp);
   const within48hours = givenDate >= past48Hours && givenDate <= now;
 
+  if (splitData.undo) {
+    throw new Error("This split has already been undone.");
+  }
+
   if (!(userId == splitData.charger ||
     (splitData.chargees.includes(userId) && within48hours) ||
     (groupData.active && groupData.owner.includes(userId))
@@ -361,7 +365,7 @@ async function undoSplit(userId, splitId) {
   );
 
   try {
-    checkLegallyCleared(splitData.charger);
+    await checkLegallyCleared(splitData.charger);
   } catch (error) {
     throw new Error("Charger has not accepted terms, " +
       "verified their email, added a bank account, " +
@@ -402,36 +406,37 @@ async function undoSplit(userId, splitId) {
       {userId: splitData.charger, ...chargerData},
       undoAmount,
   );
-  for (const charge of splitData.charges) {
-    await updateUser(charge.creditUserId, {
-      balance: FieldValue.increment(parseFloat(charge.amount.toFixed(2))),
-    });
-  }
+  throw new Error("Reached")
+  // for (const charge of splitData.charges) {
+  //   await updateUser(charge.creditUserId, {
+  //     balance: FieldValue.increment(parseFloat(charge.amount.toFixed(2))),
+  //   });
+  // }
 
-  // update transactiondata if there is to remove split id
-  if (splitData.type == "card") {
-    await updateItemTransactionHasBeenUndone(
-        splitData.charger,
-        splitData.transactionData.transaction_id,
-        splitId,
-    );
-  }
+  // // update transactiondata if there is to remove split id
+  // if (splitData.type == "card") {
+  //   await updateItemTransactionHasBeenUndone(
+  //       splitData.charger,
+  //       splitData.transactionData.transaction_id,
+  //       splitId,
+  //   );
+  // }
 
-  // update split object to indicate that split has been undone
-  await updateSplit(splitId, {
-    undo: {
-      userId: userId,
-      timestamp: Date.now(),
-      charge: undoCharge,
-    },
-  });
+  // // update split object to indicate that split has been undone
+  // await updateSplit(splitId, {
+  //   undo: {
+  //     userId: userId,
+  //     timestamp: Date.now(),
+  //     charge: undoCharge,
+  //   },
+  // });
 
-  // decrease total charge on the group
-  await updateGroup(splitData.groupId, {
-    totalCharge: FieldValue.increment(
-        parseFloat((-1 * splitData.amount).toFixed(2)),
-    ),
-  });
+  // // decrease total charge on the group
+  // await updateGroup(splitData.groupId, {
+  //   totalCharge: FieldValue.increment(
+  //       parseFloat((-1 * splitData.amount).toFixed(2)),
+  //   ),
+  // });
 }
 
 module.exports = {
