@@ -398,7 +398,10 @@ async function undoSplit(userId, splitId) {
 
   // deduct from charger and reimburse chargees
   // according to charges object to their balance
-  const undoCharge = await createDeduction(chargerData, undoAmount);
+  const undoCharge = await createDeduction(
+    {userId: splitData.charger, ...chargerData}, 
+    undoAmount
+  );
   for (const charge of splitData.charges) {
     await updateUser(charge.creditUserId, {
       balance: FieldValue.increment(parseFloat(charge.amount.toFixed(2))),
