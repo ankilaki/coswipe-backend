@@ -118,6 +118,7 @@ async function updateItemTransactionHasBeenSplitted(
  * @param {Object} userData
  * @param {UUID} transactionId
  * @param {UUID} splitId
+ * @return {Object} null
  */
 async function updateItemTransactionHasBeenUndone(
     userData, transactionId, splitId,
@@ -126,7 +127,6 @@ async function updateItemTransactionHasBeenUndone(
 
   while (testItem) {
     const itemData = await getItem(testItem);
-    let found = false;
     for (const transaction of itemData.transactions) {
       if (transaction.transaction_id == transactionId &&
         transaction.splitId == splitId
@@ -135,11 +135,8 @@ async function updateItemTransactionHasBeenUndone(
         await db.collection(COLLECTION_NAME).doc(testItem).set({
           transactions: itemData.transactions,
         }, {merge: true});
-        found = true;
+        return;
       }
-    }
-    if (found) {
-      break;
     }
     testItem = userData.card.pop();
   }
