@@ -2,14 +2,12 @@ const admin = require("firebase-admin");
 const {
   getUser,
   checkLegallyCleared,
-  updateUser,
 } = require("../users");
 const {getGroup, updateGroup} = require("../groups");
 const {
   getItemTransaction,
   updateItemTransactionHasBeenSplitted,
   getItem,
-  updateItemTransactionHasBeenUndone,
 } = require("../items");
 const {FieldValue} = require("firebase-admin/firestore");
 const {PlaidClient} = require("../plaid");
@@ -402,11 +400,11 @@ async function undoSplit(userId, splitId) {
 
   // deduct from charger and reimburse chargees
   // according to charges object to their balance
-  const undoCharge = await createDeduction(
+  await createDeduction(
       {userId: splitData.charger, ...chargerData},
       undoAmount,
   );
-  throw new Error("Reached")
+  throw new Error("Reached");
   // for (const charge of splitData.charges) {
   //   await updateUser(charge.creditUserId, {
   //     balance: FieldValue.increment(parseFloat(charge.amount.toFixed(2))),
@@ -441,5 +439,5 @@ async function undoSplit(userId, splitId) {
 
 module.exports = {
   createSplit, createCashSplit,
-  getSplit, undoSplit,
+  getSplit, undoSplit, updateSplit,
 };
