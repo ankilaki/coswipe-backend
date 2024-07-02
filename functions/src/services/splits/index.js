@@ -433,11 +433,16 @@ async function undoSplit(userId, splitId) {
   });
 
   // decrease total charge on the group
-  await updateGroup(splitData.groupId, {
-    totalCharge: FieldValue.increment(
-        parseFloat((-1 * splitData.amount).toFixed(2)),
-    ),
-  });
+  if (!groupData.monthly || (
+    givenDate.getFullYear() == now.getFullYear() &&
+    givenDate.getMonth() == now.getMonth())
+  ) {
+    await updateGroup(splitData.groupId, {
+      totalCharge: FieldValue.increment(
+          parseFloat((-1 * splitData.amount).toFixed(2)),
+      ),
+    });
+  }
 }
 
 module.exports = {
