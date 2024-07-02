@@ -416,7 +416,7 @@ async function undoSplit(userId, splitId) {
   // update transactiondata if there is to remove split id
   if (splitData.type == "card") {
     await updateItemTransactionHasBeenUndone(
-        splitData.charger,
+        chargerData,
         splitData.transactionData.transaction_id,
         splitId,
     );

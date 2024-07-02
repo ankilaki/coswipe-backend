@@ -1,7 +1,6 @@
 const admin = require("firebase-admin");
 const {FieldValue} = require("firebase-admin/firestore");
 const {PlaidClient} = require("../plaid");
-const {getUser} = require("../users");
 const db = admin.firestore();
 
 const COLLECTION_NAME = "Items";
@@ -116,14 +115,13 @@ async function updateItemTransactionHasBeenSplitted(
 
 /**
  * Remove indication that transaction has already been split
- * @param {UUID} userId
+ * @param {Object} userData
  * @param {UUID} transactionId
  * @param {UUID} splitId
  */
 async function updateItemTransactionHasBeenUndone(
-    userId, transactionId, splitId,
+    userData, transactionId, splitId,
 ) {
-  const userData = await getUser(userId);
   let testItem = userData.bank;
 
   while (testItem) {
