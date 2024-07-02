@@ -140,7 +140,6 @@ async function updateItemTransactionHasBeenUndone(
     }
     testItem = userData.card.pop();
   }
-  throw new Error("Transaction not in user's items");
 }
 
 /**
