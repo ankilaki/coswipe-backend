@@ -68,17 +68,20 @@ async function createSplit(userId, transactionId, groupId, cardId, config) {
       " exceeds limit set for group.");
   }
 
+  const totalAmountCharged = config.reduce((sum, configItem) => {
+    return sum + configItem.amount;
+  });
 
-  const splitAmount = parseFloat((
-    transactionData.amount / (config.length + 1)
-  ).toFixed(2));
+  if (totalAmountCharged > transactionData.amount) {
+    throw new Error("Total amount charged across users exceeds" +
+      " amount of split.");
+  }
 
   const chargees = config.map((obj) => obj.userId);
 
   const charges = await verifyAndSplit(
-      chargees,
+      config,
       {userId, ...userData},
-      splitAmount,
   );
 
   // create split object
@@ -187,17 +190,20 @@ async function createCashSplit(userId, groupId, amount, title, config) {
       " exceeds limit set for group.");
   }
 
+  const totalAmountCharged = config.reduce((sum, configItem) => {
+    return sum + configItem.amount;
+  });
 
-  const splitAmount = parseFloat((
-    amount / (config.length + 1)
-  ).toFixed(2));
+  if (totalAmountCharged > amount) {
+    throw new Error("Total amount charged across users exceeds" +
+      " amount of split.");
+  }
 
   const chargees = config.map((obj) => obj.userId);
 
   const charges = await verifyAndSplit(
-      chargees,
+      config,
       {userId, ...userData},
-      splitAmount,
   );
 
   const currentDate = new Date();
@@ -239,20 +245,18 @@ async function createCashSplit(userId, groupId, amount, title, config) {
   return splitRef.id;
 }
 
-// UPDATE - NOT ALLOWED CURRENTLY
-
 // DELETE - NOT ALLOWED
 
 /**
  * Used to make transactions for the split
- * @param {Array<String>} members
+ * @param {Array<Object>} config
  * @param {Object} creditUserData
- * @param {Float} amount
  * @return {Array<Object>} - list of transactions that were made
  */
-async function verifyAndSplit(members, creditUserData, amount) {
+async function verifyAndSplit(config, creditUserData) {
   const data = [];
-  for (const memberId of members) {
+  for (const configItem of config) {
+    const memberId = configItem.userId;
     try {
       await checkLegallyCleared(memberId);
     } catch (error) {
@@ -262,7 +266,7 @@ async function verifyAndSplit(members, creditUserData, amount) {
       );
     }
     const userData = await getUser(memberId);
-    if (userData.balance < amount) {
+    if (userData.balance < configItem.amount) {
       const bankData = await getItem(userData.bank);
       const bankBalance = await PlaidClient.accountsBalanceGet({
         access_token: bankData.accessToken,
@@ -283,17 +287,17 @@ async function verifyAndSplit(members, creditUserData, amount) {
       }
 
 
-      if (depositoryAccount.balances.available < amount) {
+      if (depositoryAccount.balances.available < configItem.amount) {
         throw new Error("One or more users does not" +
           " have enough to cover split.");
       }
     }
-    data.push({userId: memberId, ...userData});
+    data.push({userId: memberId, ...userData, amount: configItem.amount});
   }
 
   const charges = [];
   for (const userData of data) {
-    charges.push(await createCharge(creditUserData, userData, amount));
+    charges.push(await createCharge(creditUserData, userData, userData.amount));
   }
 
   return charges;
