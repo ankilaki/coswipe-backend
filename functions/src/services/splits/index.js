@@ -2,12 +2,14 @@ const admin = require("firebase-admin");
 const {
   getUser,
   checkLegallyCleared,
+  updateUser,
 } = require("../users");
 const {getGroup, updateGroup} = require("../groups");
 const {
   getItemTransaction,
   updateItemTransactionHasBeenSplitted,
   getItem,
+  updateItemTransactionHasBeenUndone,
 } = require("../items");
 const {FieldValue} = require("firebase-admin/firestore");
 const {PlaidClient} = require("../plaid");
@@ -404,21 +406,22 @@ async function undoSplit(userId, splitId) {
       {userId: splitData.charger, ...chargerData},
       undoAmount,
   );
-  throw new Error("Reached");
-  // for (const charge of splitData.charges) {
-  //   await updateUser(charge.creditUserId, {
-  //     balance: FieldValue.increment(parseFloat(charge.amount.toFixed(2))),
-  //   });
-  // }
 
-  // // update transactiondata if there is to remove split id
-  // if (splitData.type == "card") {
-  //   await updateItemTransactionHasBeenUndone(
-  //       splitData.charger,
-  //       splitData.transactionData.transaction_id,
-  //       splitId,
-  //   );
-  // }
+  for (const charge of splitData.charges) {
+    await updateUser(charge.debitUserId, {
+      balance: FieldValue.increment(parseFloat(charge.amount.toFixed(2))),
+    });
+  }
+
+  // update transactiondata if there is to remove split id
+  if (splitData.type == "card") {
+    await updateItemTransactionHasBeenUndone(
+        splitData.charger,
+        splitData.transactionData.transaction_id,
+        splitId,
+    );
+  }
+  throw new Error("Reached");
 
   // // update split object to indicate that split has been undone
   // await updateSplit(splitId, {
