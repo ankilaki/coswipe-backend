@@ -321,9 +321,7 @@ async function generateNotifications(
         body: creditUserData.firstName + " " +
           creditUserData.lastName +
           ` has charged you $${charge.amount} for ${transactionName}`,
-        data: {
-          path: `/splits/${splitId}`,
-        },
+        path: `/splits/${splitId}`,
       });
     }
   }
@@ -461,9 +459,7 @@ async function undoSplit(userId, splitId) {
             splitData.transactionData.merchant_name ?
             splitData.transactionData.merchant_name :
             splitData.transactionData.name}`,
-        data: {
-          path: `/splits/${splitId}`,
-        },
+        path: `/splits/${splitId}`,
       });
     }
   }
