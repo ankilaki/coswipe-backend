@@ -402,7 +402,7 @@ async function undoSplit(userId, splitId) {
 
   // deduct from charger and reimburse chargees
   // according to charges object to their balance
-  await createDeduction(
+  const undoCharge = await createDeduction(
       {userId: splitData.charger, ...chargerData},
       undoAmount,
   );
@@ -421,23 +421,23 @@ async function undoSplit(userId, splitId) {
         splitId,
     );
   }
-  throw new Error("Reached");
 
-  // // update split object to indicate that split has been undone
-  // await updateSplit(splitId, {
-  //   undo: {
-  //     userId: userId,
-  //     timestamp: Date.now(),
-  //     charge: undoCharge,
-  //   },
-  // });
 
-  // // decrease total charge on the group
-  // await updateGroup(splitData.groupId, {
-  //   totalCharge: FieldValue.increment(
-  //       parseFloat((-1 * splitData.amount).toFixed(2)),
-  //   ),
-  // });
+  // update split object to indicate that split has been undone
+  await updateSplit(splitId, {
+    undo: {
+      userId: userId,
+      timestamp: Date.now(),
+      charge: undoCharge,
+    },
+  });
+
+  // decrease total charge on the group
+  await updateGroup(splitData.groupId, {
+    totalCharge: FieldValue.increment(
+        parseFloat((-1 * splitData.amount).toFixed(2)),
+    ),
+  });
 }
 
 module.exports = {
