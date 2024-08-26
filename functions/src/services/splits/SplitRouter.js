@@ -1,5 +1,6 @@
 const express = require("express");
-const {createSplit, createCashSplit, undoSplit} = require(".");
+const {createSplit, createCashSplit, undoSplit, getSplit} = require(".");
+const { getGroup } = require("../groups");
 const SplitRouter = express.Router();
 
 SplitRouter.post("/", async (req, res) => {
@@ -44,5 +45,24 @@ SplitRouter.post("/:splitId/undo", async (req, res) => {
     res.status(500).send(error.message);
   }
 });
+
+SplitRouter.get("/:splitId", async (req, res) => {
+  const userId = req.headers.userId;
+  const splitid = req.params.splitId;
+
+  try {
+    const splitData = await getSplit(splitId);
+    const groupData = await getGroup(splitData.groupId)
+
+    if (groupData.members.contains(userId)) {
+      res.status(200).send(splitData)
+    } else {
+      res.status(401).send("User is not part of the split's group.")
+    }
+
+  } catch (error) {
+    res.status(500).send(error.message)
+  }
+})
 
 module.exports = {SplitRouter};
