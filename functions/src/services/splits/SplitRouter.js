@@ -54,7 +54,7 @@ SplitRouter.get("/:splitId", async (req, res) => {
     const splitData = await getSplit(splitId);
     const groupData = await getGroup(splitData.groupId);
 
-    if (groupData.members.contains(userId)) {
+    if (groupData.members.includes(userId)) {
       res.status(200).send(splitData);
     } else {
       res.status(401).send("User is not part of the split's group.");
