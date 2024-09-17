@@ -70,30 +70,18 @@ async function updateUser(userId, updates) {
 // DELETE - NOT ALLOWED
 
 /**
- * Search for a user based on name, phone, email
+ * Search for a user based on email
  * @param {String} searchTerm
- * @return {Object} - search resutls
+ * @return {Object} - search results
  */
 async function searchUser(searchTerm) {
-  const strSearch = searchTerm;
-  const strlength = strSearch.length;
-  const strFrontCode = strSearch.slice(0, strlength - 1);
-  const strEndCode = strSearch.slice(strlength - 1, strSearch.length);
-
-  const startcode = strSearch;
-  const endcode = strFrontCode + String.fromCharCode(
-      strEndCode.charCodeAt(0) + 1,
-  );
-
-  const searchFields = ["firstName", "lastName", "email", "phone"];
   const data = {};
-  for (const field of searchFields) {
-    const searchRef = await db.collection(COLLECTION_NAME)
-        .where(field, ">=", startcode)
-        .where(field, "<", endcode).limit(20).get();
-    searchRef.forEach((snap) => {
-      data[snap.id] = snap.data();
-    });
+  try {
+    const result = await admin.auth().getUserByEmail(searchTerm);
+    const userData = await getUser(result.uid);
+    data[result.uid] = userData;
+  } catch (error) {
+    return data;
   }
 
   return data;
