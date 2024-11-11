@@ -255,17 +255,15 @@ async function createCashSplit(userId, groupId, amount, title, config) {
  */
 async function verifyAndSplit(config, creditUserData) {
   const data = [];
-  for (const configItem of config) {
+
+  const checkAndPushUserData = async (configItem) => {
     const memberId = configItem.userId;
-    try {
-      await checkLegallyCleared(memberId);
-    } catch (error) {
-      throw new Error("One or more users has not accepted terms, " +
-        "verified their email, added a bank account, " +
-        "and/or accepted the authorization agreement",
-      );
-    }
+
+    // Check if user is legally cleared
+    await checkLegallyCleared(memberId);
+
     const userData = await getUser(memberId);
+
     if (userData.balance < configItem.amount) {
       const bankData = await getItem(userData.bank);
       const bankBalance = await PlaidClient.accountsBalanceGet({
@@ -273,32 +271,39 @@ async function verifyAndSplit(config, creditUserData) {
       });
 
       const accounts = bankBalance.data.accounts;
-      let depositoryAccount = null;
-      for (const account of accounts) {
-        if (account.type == "depository") {
-          depositoryAccount = account;
-        }
-      }
+      const depositoryAccount = accounts.find(
+          (account) => account.type === "depository",
+      );
 
       if (!depositoryAccount) {
-        throw new Error(
-            "One or more users does not have a bank account connected.",
-        );
+        throw new Error("One or more users does not" +
+          " have a bank account connected.");
       }
-
 
       if (depositoryAccount.balances.available < configItem.amount) {
-        throw new Error("One or more users does not" +
-          " have enough to cover split.");
+        throw new Error("One or more users does not have" +
+          " sufficient funds to cover split.");
       }
     }
-    data.push({userId: memberId, ...userData, amount: configItem.amount});
-  }
 
-  const charges = [];
-  for (const userData of data) {
-    charges.push(await createCharge(creditUserData, userData, userData.amount));
-  }
+    data.push({userId: memberId, ...userData, amount: configItem.amount});
+  };
+
+  await Promise.all(
+      config.map((configItem) =>
+        checkAndPushUserData(configItem),
+      ),
+  );
+
+  const charges = await Promise.all(
+      data.map(async (userData) => {
+        try {
+          return await createCharge(creditUserData, userData, userData.amount);
+        } catch (error) {
+          return error;
+        }
+      }),
+  );
 
   return charges;
 }
@@ -360,7 +365,7 @@ async function undoSplit(userId, splitId) {
 
   // check that charger has enough funds to undo split
   const chargerData = userId == splitData.charger ? userData :
-  await getUser(splitData.charger);
+    await getUser(splitData.charger);
   const undoAmount = splitData.charges.reduce(
       (sum, charge) => sum + charge.amount,
       0,
@@ -459,8 +464,7 @@ async function undoSplit(userId, splitId) {
         title: groupData.groupName,
         body: userData.firstName + " " +
           userData.lastName +
-          ` has undone a split for ${
-            splitData.transactionData.merchant_name ?
+          ` has undone a split for ${splitData.transactionData.merchant_name ?
             splitData.transactionData.merchant_name :
             splitData.transactionData.name}`,
         path: `/splits/${splitId}`,
