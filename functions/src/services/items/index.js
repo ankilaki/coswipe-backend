@@ -54,14 +54,13 @@ async function updateItem(itemId, updates) {
  * @param {Array} newTransactions
  */
 async function updateItemTransactions(itemId, newTransactions) {
-  const itemData = await getItem(itemId);
-  const dateTimes = itemData.transactions.map(
-      (transaction) => transaction.authorized_datetime,
-  );
+  // const itemData = await getItem(itemId);
+  // const dateTimes = itemData.transactions.map(
+  //     (transaction) => transaction.authorized_datetime,
+  // );
   const filteredTransactions = newTransactions.filter(
       (transaction) => {
-        return !dateTimes.includes(transaction.authorized_datetime) &&
-          !transaction.category.includes("Payment") &&
+        return !transaction.category.includes("Payment") &&
           !transaction.category.includes("Transfer");
       },
   );
