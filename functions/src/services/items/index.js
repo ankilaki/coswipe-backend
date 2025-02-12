@@ -61,7 +61,8 @@ async function updateItemTransactions(itemId, newTransactions) {
   const filteredTransactions = newTransactions.filter(
       (transaction) => {
         return !transaction.category.includes("Payment") &&
-          !transaction.category.includes("Transfer");
+          !transaction.category.includes("Transfer") &&
+          !transaction.pending_transaction_id;
       },
   );
 
