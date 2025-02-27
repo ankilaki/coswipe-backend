@@ -281,8 +281,8 @@ async function verifyAndSplit(config, creditUserData) {
       }
 
       if (depositoryAccount.balances.available < configItem.amount) {
-        throw new Error("One or more users does not have" +
-          " sufficient funds to cover split.");
+        throw new Error(`${userData.firstName} ${userData.lastName}` +
+          " does not have sufficient funds to cover split.");
       }
     }
 
