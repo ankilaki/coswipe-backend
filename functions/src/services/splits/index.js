@@ -280,7 +280,10 @@ async function verifyAndSplit(config, creditUserData) {
           " have a bank account connected.");
       }
 
-      if (depositoryAccount.balances.available < configItem.amount) {
+      if ((depositoryAccount.balances.available &&
+        depositoryAccount.balances.available < configItem.amount) ||
+        (depositoryAccount.balances.credit &&
+          depositoryAccount.balances.credit < configItem.amount)) {
         throw new Error(`${userData.firstName} ${userData.lastName}` +
           " does not have sufficient funds to cover split.");
       }
