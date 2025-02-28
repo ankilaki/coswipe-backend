@@ -42,9 +42,10 @@ exports.api = functions.runWith({
 }).https.onRequest(main);
 
 const {updateGroup} = require("./services/groups");
+const {submitCharges, setupChargeDoc} = require("./services/transfer");
 exports.monthlyreset = functions.pubsub.schedule("0 0 1 * *")
     .onRun(async () => {
-      // get all monthly groups
+    // get all monthly groups
       (await db.collection("Groups").where("monthly", "==", true).get())
           .forEach(async (snap) => {
             await updateGroup(snap.id, {
@@ -53,4 +54,16 @@ exports.monthlyreset = functions.pubsub.schedule("0 0 1 * *")
           });
 
       logger.log("Monthly groups were reset.");
+    });
+
+exports.dailySubmitCharges = functions.pubsub.schedule("58 23 * * *")
+    .onRun(async () => {
+      await submitCharges();
+      logger.log("Charges were Submitted");
+    });
+
+exports.dailyCreateChargesDoc = functions.pubsub.schedule("55 23 * * *")
+    .onRun(async () => {
+      await setupChargeDoc();
+      logger.log("Charge Doc was created");
     });

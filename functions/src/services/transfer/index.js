@@ -5,10 +5,37 @@ const {getItem} = require("../items");
 const {FieldValue} = require("firebase-admin/firestore");
 require("dotenv").config();
 const db = admin.firestore();
-// const sdk = require("api")("@achq/v1.0#8m2n791al4j8al1f");
 
 const COLLECTION_NAME = "Transfers";
 const TRANSFER_URL = "https://www.speedchex.com/datalinks/transact.aspx";
+
+/**
+ * Returns Today's date in MM/DD/YYYY format
+ * @return {String}
+ */
+const getTodayDate = () => {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  const year = today.getFullYear();
+  return `${month}/${day}/${year}`;
+};
+
+/**
+ * Returns Tomorrow's date in MM/DD/YYYY format
+ * @return {String}
+ */
+const getTomorrowDate = () => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1); // Move to next day
+
+  const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
+  const day = String(tomorrow.getDate()).padStart(2, "0");
+  const year = tomorrow.getFullYear();
+
+  return `${month}/${day}/${year}`;
+};
+
 
 /**
  * CREATE a transfer. Do not use Directly
@@ -129,36 +156,40 @@ async function createCharge(creditUserData, debitUserData, amount) {
       timestamp: Date.now(),
     };
   } else {
-    const transfer = await createTransfer(
-        debitUserData,
-        "FromCustomer",
-        amount,
-    );
+    const snapshot = await db.collection("ACH").orderBy("createdAt", "desc")
+        .limit(1).get();
+    const achDoc = snapshot.docs[0];
+    const achDocData = achDoc.data();
 
-    const transferRef = await db.collection(COLLECTION_NAME).add({
+    const chargeObj = {
       debitUserId: debitUserData.userId,
       creditUserId: creditUserData.userId,
+      transactionMethod: "ach",
       amount,
-      response: transfer.response,
-      timestamp: transfer.timestamp,
-      type: "charge",
+      timestamp: Date.now(),
+    };
+
+    if (achDocData[debitUserData.userId]) {
+      const curr = achDocData[debitUserData.userId];
+      curr.charges.push(chargeObj);
+      await achDoc.ref.update({
+        [debitUserData.userId]: curr,
+      }, {merge: true});
+    } else {
+      await achDoc.ref.update({
+        [debitUserData.userId]: {
+          charges: [chargeObj],
+          ach: null,
+        },
+
+      }, {merge: true});
+    }
+
+    await updateUser(creditUserData.userId, {
+      balance: FieldValue.increment(parseFloat(amount.toFixed(2))),
     });
 
-    if (transfer.response.CommandStatus == "Approved") {
-      await updateUser(creditUserData.userId, {
-        balance: FieldValue.increment(parseFloat(amount.toFixed(2))),
-      });
-      return {
-        debitUserId: debitUserData.userId,
-        creditUserId: creditUserData.userId,
-        transactionMethod: "ach",
-        transferId: transferRef.id,
-        amount,
-        timestamp: Date.now(),
-      };
-    } else {
-      throw new Error("Transfer was declined.");
-    }
+    return chargeObj;
   }
 }
 
@@ -210,4 +241,56 @@ async function createDeduction(debitUserData, amount) {
   }
 }
 
-module.exports = {createCashout, createCharge, createDeduction};
+/**
+ * Submits Charges for ACH Transactions
+ */
+async function submitCharges() {
+  const todayDate = getTodayDate();
+  const achDoc = db.collection("ACH").doc(todayDate);
+  const achDocData = achDoc.data();
+
+  const userIds = Object.keys(achDocData);
+
+  for (let i = 0; i < userIds.length; i += 10) {
+    const batchUserIds = userIds.slice(i, i + 10); // Process 10 keys at a time
+
+    await Promise.all(batchUserIds.map(async (userId) => {
+      const userData = {
+        userId,
+        ...await getUser(userId),
+      };
+      const config = achDocData[userId];
+      const totalAmount = parseFloat(
+          config.charges.reduce((sum, charge) => sum + charge.amount, 0)
+              .toFixed(2),
+      );
+
+      const transfer = await createTransfer(
+          userData,
+          "FromCustomer",
+          totalAmount,
+      );
+
+      await db.collection(COLLECTION_NAME).add({
+        debitUserId: userId,
+        amount: totalAmount,
+        response: transfer.response,
+        timestamp: transfer.timestamp,
+        type: "charge",
+      });
+
+      // Update ACH Object (if needed)
+    }));
+  }
+}
+
+/**
+ * Setup Charge Doc
+ */
+async function setupChargeDoc() {
+  const tomorrowDate = getTomorrowDate();
+  await db.collection("ACH").doc(tomorrowDate).set({});
+}
+
+module.exports = {createCashout, createCharge, createDeduction,
+  submitCharges, setupChargeDoc};
