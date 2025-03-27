@@ -10,7 +10,7 @@ const COLLECTION_NAME = "Transfers";
 const TRANSFER_URL = "https://www.speedchex.com/datalinks/transact.aspx";
 
 /**
- * Returns Today's date in MM-DD-YYYY format
+ * Returns Today's date in MM/DD/YYYY format
  * @return {String}
  */
 const getTodayDate = () => {
@@ -18,11 +18,11 @@ const getTodayDate = () => {
   const month = String(today.getMonth() + 1).padStart(2, "0");
   const day = String(today.getDate()).padStart(2, "0");
   const year = today.getFullYear();
-  return `${month}-${day}-${year}`;
+  return `${month}/${day}/${year}`;
 };
 
 /**
- * Returns Tomorrow's date in MM-DD-YYYY format
+ * Returns Tomorrow's date in MM/DD/YYYY format
  * @return {String}
  */
 const getTomorrowDate = () => {
@@ -33,7 +33,7 @@ const getTomorrowDate = () => {
   const day = String(tomorrow.getDate()).padStart(2, "0");
   const year = tomorrow.getFullYear();
 
-  return `${month}-${day}-${year}`;
+  return `${month}/${day}/${year}`;
 };
 
 
